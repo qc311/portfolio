@@ -1,0 +1,114 @@
+---
+title: "Untitled (After John Provencher)"
+order: 2
+year: 2026
+type: "Creative Coding"
+tools: ["p5.js"]
+cover: ../../assets/experiments/after-provencher/cover.jpg
+coverAlt: "A calligraphic flourish built from small colored blocks turns in 3D on a gray ground, thins to a single stroke edge-on, comes to rest facing the viewer, and dissolves into specks."
+coverVideo: /media/after-provencher/loop.mp4
+links:
+  - { label: "Live sketch", href: "https://editor.p5js.org/qc311/sketches/rd4SJ4nJA" }
+---
+{/* Sources: Lia's screen recording (FINAL_FINAL_FINAL.mov), the p5.js sketch "provencher spiral"
+    (editor.p5js.org/qc311/sketches/rd4SJ4nJA, read 2 Dec 2026) and the reference clip she supplied.
+    Code excerpts are verbatim from sketch.js; "// …" marks cuts. The live copy lives in
+    public/sketches/after-provencher/ (sketch.js unchanged; swirl.png rebuilt from the sketch's own
+    4-px sampling grid, so the point cloud is identical). */}
+
+This sketch starts from John Provencher’s Chromebook animation for *The New York Times*: a thin slab turning in space, its surface a mosaic of colored pixels that reads as a screen when it faces you and nearly disappears when it turns edge-on. I wanted to see whether that pixel surface could carry a gesture instead of a device.
+
+<Loop src="/media/after-provencher/nyt-reference.mp4" ratio="568 / 318" span="text" alt="Reference animation: a flat slab with a striped, multicolored pixel surface tilts and turns on a gray ground." caption="Reference: John Provencher, Chromebook animation for The New York Times." />
+
+In p5.js, I traced a hand-drawn flourish into a cloud of points, gave every point that flickering pixel texture, and turned the whole shape through one revolution before letting it dissolve. The loop is built in four parts.
+
+### How the sketch works
+
+<CodeStep title="Trace the drawing into points" text="The flourish starts as a drawing, swirl.png. I sample it on a grid about 220 cells across and keep every cell bright or opaque enough to count as ink. Each kept cell becomes a point, centered and scaled to fill 64% of the canvas. More than half the cells get a jittered twin, and some a looser third point, so the edge breaks up like hand-placed tiles instead of a clean raster.">
+
+```js
+sampleStep = max(2, floor(max(swirlImg.width, swirlImg.height) / 220));
+// …
+for (let y = minY; y <= maxY; y += sampleStep) {
+  for (let x = minX; x <= maxX; x += sampleStep) {
+    if (cellOccupied(x, y, sampleStep)) {
+      const px = (x - cx) * fit;
+      const py = (y - cy) * fit;
+
+      pts.push({ x: px, y: py });
+
+      if (hash(x * 0.13 + y * 0.19) < 0.58) {
+        pts.push({
+          x: px + (hash(x * 0.41 + y * 0.29) - 0.5) * baseBlock * 0.48,
+          y: py + (hash(x * 0.27 + y * 0.37) - 0.5) * baseBlock * 0.48
+        });
+      }
+      // …
+```
+
+</CodeStep>
+
+<CodeStep title="Give each point a screen-like texture" text="Every point is drawn as up to three stacked, offset squares. The canvas is divided into 34-pixel regions, and each region picks three colors from a nine-color palette and one of six patterns: stripes, sloped bands, noise, 2 × 2 checks, waves or a modular repeat. The choice changes every 12 frames, so the surface flickers like a screen refreshing. All randomness comes from a sine-based hash() instead of random(), so every frame is reproducible and the loop repeats exactly.">
+
+```js
+const PATTERN_HOLD = 12;
+// …
+const patternIndex = floor(loopFrame / PATTERN_HOLD);
+// …
+const macroSeed = floor(
+  hash(rgx * 17.31 + rgy * 61.17 + patternIndex * 5.11) * textureCombos.length
+);
+
+const combo = textureCombos[macroSeed];
+// …
+const patternType = floor(hash(rgx * 11.9 + rgy * 7.3 + patternIndex * 3.1) * 6);
+// …
+function hash(n) {
+  return fract(sin(n * 12.9898) * 43758.5453123);
+}
+```
+
+</CodeStep>
+
+<CodeStep title="Turn it in space" text="Each point is tilted around the x-axis, spun around the y-axis and projected with a simple perspective divide. The shape starts tilted about 85° away from the viewer, almost edge-on like Provencher’s slab, then rises to face the screen on an ease-out curve while making one full turn.">
+
+```js
+spinY = map(loopFrame, 0, ROTATE_FRAMES, 0, TWO_PI * ROTATION_TURNS);
+
+const riseT = constrain(loopFrame / RISE_FRAMES, 0, 1);
+tiltX = lerp(HALF_PI * 0.94, 0, easeOutCubic(riseT));
+// …
+let v = rotatePoint3D(p.x, p.y, 0, tiltX, spinY);
+
+const persp = focalLength / (focalLength + v.z);
+
+let sx = v.x * persp;
+let sy = v.y * persp;
+```
+
+</CodeStep>
+
+<CodeStep title="Hold, then dissolve" text="Once the shape faces the viewer, the palette narrows to five colors and the blocks swell slightly. Then each block’s chance of being drawn falls from 1 to 0.02 on an ease-in curve while it drifts outward, rises, shrinks and fades, so the flourish breaks into specks before the loop restarts edge-on.">
+
+```js
+const e = easeInQuad(t);
+
+const keepProb = lerp(1.0, 0.02, e);
+
+if (hash(i * 9.11 + patternIndex * 5.33 + 77.0) > keepProb) {
+  visible = false;
+}
+
+const ang = TWO_PI * hash(i * 2.73 + 99.0);
+const drift = (8 + 70 * hash(i * 7.19 + 31.0)) * e;
+
+sx += cos(ang) * drift;
+sy += sin(ang) * drift - 24 * e;
+
+block *= lerp(1.05, 0.48, e);
+alpha = lerp(238, 8, e);
+```
+
+</CodeStep>
+
+<Embed src="/sketches/after-provencher/index.html" title="provencher spiral — the p5.js sketch running live" ratio="1 / 1" caption="The sketch running live in your browser." />

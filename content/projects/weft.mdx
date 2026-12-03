@@ -1,0 +1,164 @@
+---
+title: "Weft"
+order: 3
+year: 2026
+type: "Service & UI/UX Design"
+medium: "Spatial & Mobile"
+disciplines: ["Service", "UI/UX"]
+summary: "A trail app for families at the American Museum of Natural History."
+role: "UI/UX Designer"
+timeline: "Spring 2026"
+tools: ["Figma"]
+team: ["Max Xiao", "Stella Chen", "Seayoung Zhu"]
+cover: ../../assets/projects/follow-the-thread/cover-demo.jpg
+coverAlt: "Weft prototype playing in a single iOS frame: Home, the theme picker, the trail preview, the trail map, Explorer Mode and the stamp-earned card, with a tap shown before each screen."
+coverVideo: /media/follow-the-thread/loop.mp4
+coverCaption: "Weft prototype, from Home to stamp earned."
+---
+{/* Sources: the final review deck (AMNH Final.pdf, April 22, 2026), the mid-review Miro board, and Lia's
+    project notes. Group of four: "we" for shared work, "I" only for Lia's own part (the app UI).
+    The AMNH visitor maps and the four hall photographs show the museum as it is; the diagrams, plans and
+    axonometrics are the group's, recolored in Dec 2026 from the review deck into the page palette
+    (paper #F2EDE4, ink #2A221C, salmon #D9553A); the object photos keep their true color.
+    App: all six screens were rebuilt in Dec 2026 as one HTML prototype (public/prototypes/follow-the-thread/)
+    at iPhone 16 size, 393 x 852; the original vibe-coded build was lost. Static app images are renders of it.
+    All figures use span="inset": the source images are deck exports and don't hold up at full width.
+    Cover (Dec 2026): public/media/follow-the-thread/loop.mp4, a 10 s render of the prototype flow in one iOS frame; cover-demo.jpg is its poster. cover.jpg / cover-weft.jpg are older stills kept only so stale dev caches resolve; the app is the lead of this page.
+*/}
+
+## Overview
+
+Weft is a trail app for families at the American Museum of Natural History. It came out of DES 3532, The Art Museum: Typological Trajectories at the Harvard GSD, where each group answered a real brief from a real museum. Ours came from the American Museum of Natural History: our group of four worked directly with Robert Williams, the museum’s Senior Director of Design & Construction, on a proposal to redesign its cultural halls. We proposed a new plan for the halls and Weft, an upgrade to Explorer, the museum’s existing visitor app. Weft was mine.
+
+<Cells items={[
+  { label: 'Course', text: 'DES 3532, The Art Museum: Typological Trajectories. Harvard GSD, Spring 2026.' },
+  { label: 'Partner', text: 'American Museum of Natural History. Point of contact: Robert Williams, Senior Director, Design & Construction.' },
+  { label: 'My role', text: 'Led Weft: flow, UI, visual system, prototype. Shared research and spatial design.' },
+  { label: 'Audience', text: 'Children, school groups and families, the museum’s core visitors.' },
+]} />
+
+## The Problem
+
+AMNH’s cultural collections entered the museum through nineteenth-century science and its ideas about human difference. They are still shown that way: sorted by geography, sealed in vitrines along a one-way route, as static artifacts rather than parts of living cultures. The museum asked for a way out.
+
+<PullQuote label="The brief">Develop a curatorial and exhibition strategy for the museum’s cultural collections that proposes a new paradigm for the display of objects.</PullQuote>
+
+<Grid span="inset" row caption="Current cultural halls (first two) and two newer AMNH galleries we used as references.">
+  <Figure src="projects/follow-the-thread/hall-pacific-peoples.jpg" alt="Pacific Peoples Hall: a long corridor of lit glass cases with salmon-colored bases" />
+  <Figure src="projects/follow-the-thread/hall-asian-peoples.jpg" alt="Asian Peoples Hall: Tibetan thangkas and statues behind glass along a narrow corridor" />
+  <Figure src="projects/follow-the-thread/hall-northwest-coast.jpg" alt="Northwest Coast Hall after renovation: carved poles and freestanding glass cases under a suspended canoe" />
+  <Figure src="projects/follow-the-thread/gilder-center.jpg" alt="Gilder Center: children play on an open floor beneath a sculpted arch, with a floor-to-ceiling wall of collection drawers behind" />
+</Grid>
+
+## The Plan
+
+<Principles items={[
+  { title: 'By material, not region', text: 'Group objects by what they are made of and how they were used.' },
+  { title: 'A loop, not a corridor', text: 'Rebuild the one-way halls as a loop where cultures meet.' },
+  { title: 'An app for children', text: 'Weft lets them follow objects on trails they choose.' },
+]} />
+
+Objects leave sealed cases for an open grid, and the halls become one courtyard loop.
+
+<Figure span="inset" src="projects/follow-the-thread/nested-loop-plan.jpg" alt="Two second-floor plans: the cultural halls simplified into a courtyard figure, then refitted to the real gallery walls as a loop" caption="The second-floor halls, refitted as one courtyard loop." />
+
+Shared spaces join the loop to the galleries around it, so one route becomes several ways in.
+
+<Figure span="inset" src="projects/follow-the-thread/loop-zones.jpg" alt="Two second-floor plans: the nested loop on its own, then extended into four zones lettered A to D, linked by three areas labeled Shared Space" caption="The loop extended into four zones (A–D), joined by shared spaces." />
+
+We tested the method on one thread: salmon, and the fibers woven from cedar and spruce root, across four Northwest Coast peoples. Hover an object, or a name, to see the group.
+
+<Specimens span="inset" groups={[
+  { id: 'salmon', label: 'Salmon', note: 'Core item' },
+  { id: 'lummi', label: 'Lummi', note: 'Fishing rights, Canoe Journey' },
+  { id: 'nuu', label: 'Nuu-chah-nulth', note: 'Whaling' },
+  { id: 'salish', label: 'Coast Salish', note: 'Weaving, land rights' },
+  { id: 'lingit', label: 'Łingít', note: 'Dance, regalia' },
+  { id: 'tools', label: 'Fiber & tools' },
+]} items={[
+  { src: 'projects/follow-the-thread/objects/lummi-cedar-bark-garment.png', name: 'Cedar bark garment', group: 'lummi' },
+  { src: 'projects/follow-the-thread/objects/lummi-fiber-and-discs.png', name: 'Fiber and discs', group: 'lummi' },
+  { src: 'projects/follow-the-thread/objects/lummi-fishing-implement-1.png', name: 'Fishing implement', group: 'lummi' },
+  { src: 'projects/follow-the-thread/objects/lummi-fishing-implement-2.png', name: 'Fishing implement', group: 'lummi' },
+  { src: 'projects/follow-the-thread/objects/nuuchahnulth-carved-whale.png', name: 'Carved whale', group: 'nuu' },
+  { src: 'projects/follow-the-thread/objects/coast-salish-basket-bowl.png', name: 'Coiled basket', group: 'salish' },
+  { src: 'projects/follow-the-thread/objects/coast-salish-basket.png', name: 'Coiled basket', group: 'salish' },
+  { src: 'projects/follow-the-thread/objects/coast-salish-loom.png', name: 'Loom', group: 'salish' },
+  { src: 'projects/follow-the-thread/objects/salmon.png', name: 'Salmon', group: 'salmon', wide: true },
+  { src: 'projects/follow-the-thread/objects/tools-cedar-skirt.png', name: 'Cedar skirt', group: 'tools' },
+  { src: 'projects/follow-the-thread/objects/tools-spindle-whorl.png', name: 'Spindle whorl', group: 'tools' },
+  { src: 'projects/follow-the-thread/objects/tools-cedar-bark-beater.png', name: 'Cedar bark beater', group: 'tools' },
+  { src: 'projects/follow-the-thread/objects/lingit-spruce-root-hat.png', name: 'Spruce-root hat', group: 'lingit' },
+  { src: 'projects/follow-the-thread/objects/lingit-fish-trap-hat.png', name: 'Fish trap hat', group: 'lingit' },
+  { src: 'projects/follow-the-thread/objects/lingit-ceremonial-robe.png', name: 'Ceremonial robe', group: 'lingit' },
+  { src: 'projects/follow-the-thread/objects/lingit-fish-headdress.png', name: 'Fish headdress', group: 'lingit' },
+  { src: 'projects/follow-the-thread/objects/lingit-necklace.png', name: 'Necklace', group: 'lingit' },
+]} />
+
+In the loop, the salmon becomes the core item, with affiliated exhibits around it and the permanent collection beyond.
+
+<Figure span="inset" src="projects/follow-the-thread/loop-slice.jpg" alt="Axonometric drawing: a carved salmon on a low plinth at the center labeled Core Item, three freestanding walls holding netting and a harpoon labeled Affiliated Exhibits, and display counters further back labeled Permanent Collection" caption="A slice of the nested loop." />
+
+<Band id="app" label="The App" kicker="My part · UI/UX design" title="Designing Weft" lede="I led the app end to end: the user flow, the interface, the visual system, and the prototype you can try below.">
+
+Weft is proposed as an upgrade to Explorer, AMNH’s existing visitor app: it keeps Explorer’s wayfinding and adds themed trails, stamps and a record of the connections children make. In weaving, the weft is the thread that crosses the fixed warp. The halls are the warp, sorted by region; Weft is the thread that runs across them. Its one rule comes from the curatorial argument: trails follow themes and materials, never regions.
+
+### Flow
+
+One trail, six screens: a child picks a theme, sees the whole thread, walks it stop by stop, and earns a stamp that links two objects.
+
+<Figure src="projects/follow-the-thread/app-flow-2rows.jpg" alt="Six iOS screens in two rows of three on a dark ground, each row joined by a dashed coral line with numbered dots: Home, Choose a theme, Trail preview, Trail map, Explorer Mode, Stamp earned, each with the action that leads to the next" />
+
+### Prototype
+
+This is live. Press **Click to try the prototype**, then follow the white **Tap** label through all six screens, or jump to any step from the list. After the stamp, the map updates to 3 of 5 and moves on to the next object.
+
+<Embed span="wide" src="/prototypes/follow-the-thread/index.html" title="Weft, interactive app prototype" ratio="16 / 9" mobileRatio="3 / 5" />
+
+### Type
+
+A high-contrast display serif gives the app the voice of a museum label. A neutral sans handles everything a child has to read on the move, at 13 px or larger.
+
+<Glyphs font="Playfair Display" weight={800} chars="AaBbCcDdEeFfGg0123456789&?!@" note="Display: titles, theme names, objects · SIL OFL" />
+
+<TypeScale items={[
+  { role: 'Display', font: 'Playfair Display', weight: 800, size: 38, leading: 1.02, tracking: -2, sample: 'Woven from the River', use: 'Trail title' },
+  { role: 'Title', font: 'Playfair Display', weight: 800, size: 33, leading: 1.08, tracking: -2, sample: 'What do you want to follow?', use: 'Screen question' },
+  { role: 'Card', font: 'Playfair Display', weight: 800, size: 23, leading: 1, tracking: -2, sample: 'Clothing', use: 'Themes, objects' },
+  { role: 'Headline', font: 'Inter', weight: 600, size: 22, sample: 'Explorer Mode', use: 'Navigation' },
+  { role: 'Label', font: 'Inter', weight: 600, size: 16, sample: 'Weaving loom', use: 'List rows, buttons' },
+  { role: 'Body', font: 'Inter', weight: 400, size: 15.5, leading: 1.4, sample: 'Pick something from everyday life.', use: 'Instructions' },
+  { role: 'Overline', font: 'Inter', weight: 600, size: 11, tracking: 14, caps: true, sample: 'Next stop · 3 of 5', use: 'Context, progress' },
+]} />
+
+### Color
+
+A dark cedar ground keeps the gallery in charge. Salmon marks every action and every unit of progress, and paper is reserved for the objects themselves.
+
+<Swatches compact title="App color" items={[
+  { name: 'Cedar Night', hex: '#120D0B', role: 'Ground', weight: 3 },
+  { name: 'Cedar', hex: '#5E3A2A', role: 'Header glow, panels', weight: 2 },
+  { name: 'Salmon', hex: '#FF7D5C', role: 'Actions, progress', weight: 2 },
+  { name: 'Paper', hex: '#F2EDE4', role: 'Object tiles, cards', weight: 2 },
+  { name: 'Peach', hex: '#FFCDA8', role: 'Tags, clues', weight: 1 },
+  { name: 'Moss', hex: '#C9D1A2', role: 'Tags', weight: 1 },
+]} />
+
+### Components
+
+A small set, reused everywhere, on one radius and spacing scale.
+
+<Figure src="projects/follow-the-thread/app-components.jpg" alt="Component sheet on a dark ground: primary and Go buttons, glass icon buttons, chips and tags, a trail stop row, map pins for done, next, later and you-are-here, a 2 of 5 progress ring with stamp dots, default and selected theme cards, a clue panel, a new-thread card, and tokens for radius, spacing and surfaces" />
+
+### Decisions
+
+- **Themes, never regions.** Weft’s one rule is the curatorial argument, so children learn the method without being told it.
+- **One choice per screen.** Big targets, plain words, stamps instead of scores.
+- **Glass over the gallery.** Panels are translucent so the room stays in view; Weft should never replace looking.
+- **Every stamp makes a thread.** Each connection a child makes is logged, building a counter-archive curators can read.
+
+</Band>
+
+## Outcome
+
+Between mid-review and the final review on April 22, 2026, the main intervention moved from an app-led treasure hunt into the plan itself, with Weft as its companion. Next: conservation testing for the open grid, consulting source communities on groupings, and prototyping the app with children.

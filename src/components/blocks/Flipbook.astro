@@ -1,0 +1,44 @@
+---
+// A flippable booklet hosted on Heyzine (any flipbook URL works).
+//   <Flipbook src="https://heyzine.com/flip-book/xxxx.html" title="…" poster="projects/x/booklet-cover.jpg" posterAlt="…" />
+// Tablet/desktop: the live flipbook in a frame, loaded only when it scrolls near, with "Open full screen".
+// Phones (≤700px): a two-page spread is too small to read, so the frame never loads; the booklet
+// cover shows instead, with a button that opens Heyzine full screen.
+// Styles: src/styles/blocks.css (Flipbook)
+import { Image } from 'astro:assets';
+import { getAsset } from '../../lib/images';
+
+interface Props {
+  src: string; title: string; poster?: string; posterAlt?: string;
+  ratio?: string; caption?: string; span?: 'text' | 'inset' | 'wide' | 'full';
+}
+const { src, title, poster, posterAlt = '', ratio = '3 / 2', caption, span = 'wide' } = Astro.props;
+const img = poster ? getAsset(poster) : undefined;
+---
+<figure class:list={['flipbook', `span-${span}`, { 'flipbook--poster': img }]}>
+  <div class="flipbook__frame" style={`aspect-ratio:${ratio}`}>
+    <iframe data-src={src} title={title} allowfullscreen scrolling="no"></iframe>
+  </div>
+  {img && (
+    <a class="flipbook__poster" href={src} target="_blank" rel="noopener">
+      <Image src={img} alt={posterAlt} widths={[480, 800, 1200]} sizes="80vw" />
+      <span class="btn btn--link">Read the booklet ↗</span>
+    </a>
+  )}
+  <figcaption class="caption flipbook__cap">
+    {caption && <span>{caption}</span>}
+    <a class="link flipbook__open" href={src} target="_blank" rel="noopener">Open full screen ↗</a>
+  </figcaption>
+</figure>
+
+<script>
+  // Load each flipbook only on screens wider than a phone, and only once it's near the viewport.
+  const wide = matchMedia('(min-width: 701px)');
+  const frames = [...document.querySelectorAll<HTMLIFrameElement>('.flipbook iframe[data-src]')];
+  const load = (f: HTMLIFrameElement) => { if (!f.src) f.src = f.dataset.src!; };
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting && wide.matches) { load(e.target as HTMLIFrameElement); io.unobserve(e.target); } });
+  }, { rootMargin: '600px 0px' });
+  frames.forEach((f) => io.observe(f));
+  wide.addEventListener('change', () => { if (wide.matches) frames.forEach((f) => { io.unobserve(f); io.observe(f); }); });
+</script>

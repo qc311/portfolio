@@ -1,0 +1,21 @@
+/* WorkCard — project & experiment tiles (Selected Works, Experiments). */
+.card { display: block; }
+.card .cover { border-radius: var(--radius-md); isolation: isolate; }
+.card__text { padding-top: var(--s-4); }
+.card__title {
+  margin-top: var(--s-2);
+  font-size: var(--t-title);
+  transition: color var(--dur) var(--ease);
+}
+.card--sm .card__title { font-size: 1.25rem; margin-top: var(--s-1); }
+/* serif one-liner under a sans title: the title names it, the sentence says it */
+.card__summary {
+  margin-top: var(--s-2);
+  font-size: var(--t-body); line-height: 1.38; max-width: 30em; color: var(--ink);
+  text-wrap: pretty;
+}
+a.card:focus-visible .card__title { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.16em; }
+@media (hover: hover) {
+  a.card:hover .card__title { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.16em; }
+  a.card:hover .cover :is(img, video) { transform: scale(1.02); }
+}

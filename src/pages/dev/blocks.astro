@@ -1,0 +1,105 @@
+---
+// Reference sheet for every case-study building block. Not linked, not indexed.
+// Visit /dev/blocks/ while writing content to see what each block looks like.
+import Base from '../../layouts/Base.astro';
+import { Figure, Grid, PullQuote, Process, Step, Video, Shipped, Credits, Cells, Principles, Feature, Loop, Swatches, Specimen, Stats } from '../../components/blocks';
+import '../../styles/prose.css';
+import '../../styles/blocks.css';
+---
+<Base title="Building blocks" noindex>
+  <header class="wrap" style="padding-block: 4rem 3rem">
+    <p class="label">Internal</p>
+    <h1 class="work-title" style="font-size: var(--t-display)">Building blocks</h1>
+  </header>
+  <div class="prose">
+    <h2>Text block</h2>
+    <p>Plain markdown paragraphs sit in the reading column (cols 4–10). Section headings — <code>## Brief</code>, <code>## The Move</code>, <code>## Making</code>, <code>## Outcome</code> — hang in the margin and number themselves.</p>
+    <p>Second paragraph, to show rhythm. <em>Italics</em> for titles of works, <a href="#">links</a> underlined.</p>
+
+    <Figure placeholder={'<Figure span="text" />'} span="text" caption="Image + caption, reading-column width." />
+    <Figure placeholder={'<Figure /> — default: span="wide"'} caption="Wide: all 12 columns." />
+    <Figure placeholder={'<Figure span="full" ratio="21 / 9" />'} span="full" ratio="21 / 9" caption="Full-bleed: edge to edge." />
+
+    <h2>Grids</h2>
+    <p>Two-up and three-up. Collapse to one column on phones.</p>
+    <Grid cols={2} caption="<Grid cols={2}> with an optional shared caption.">
+      <Figure placeholder="2-up · left" ratio="4 / 3" />
+      <Figure placeholder="2-up · right" ratio="4 / 3" />
+    </Grid>
+    <Grid cols={3}>
+      <Figure placeholder="3-up" ratio="4 / 5" />
+      <Figure placeholder="3-up" ratio="4 / 5" />
+      <Figure placeholder="3-up" ratio="4 / 5" />
+    </Grid>
+
+    <h2>Emphasis</h2>
+    <p>A pull quote directly after a heading shares its row; elsewhere it shows its own label.</p>
+    <PullQuote label="Key insight">The reframe, in one sentence a recruiter remembers.</PullQuote>
+    <Shipped href="https://example.com">The leaderboard site’s design system was adopted for the company’s official website.</Shipped>
+
+    <h2>Process</h2>
+    <p>A horizontal sequence. Swipes sideways on phones.</p>
+    <Process label="Process strip">
+      <Step title="Research" placeholder="optional image">One or two lines on the step.</Step>
+      <Step title="Reframe" placeholder="optional image">One or two lines on the step.</Step>
+      <Step title="System" placeholder="optional image">One or two lines on the step.</Step>
+      <Step title="Rollout" placeholder="optional image">One or two lines on the step.</Step>
+    </Process>
+
+    <h2>Stats</h2>
+    <p>Big-number cards for real, countable facts. Don't repeat the number in the text around it.</p>
+    <Stats items={[
+      { value: '13', label: 'Benchmarks' },
+      { value: '5', label: 'Domains' },
+      { value: '21', label: 'Slides', note: 'optional note' },
+    ]} />
+
+    <h2>Cells</h2>
+    <p>Soft gray context cards for the Overview (Goal, My role…) or a list of about three. Three sit in a row, four sit 2×2, stacked on phones.</p>
+    <Cells items={[
+      { label: 'Audience', text: 'Who reads this, in one line.' },
+      { label: 'Goal', text: 'What the work had to achieve.' },
+      { label: 'Brand attributes', text: 'Three or four words, ideally the client’s own.' },
+      { label: 'Core tension', text: 'The two things pulling against each other.' },
+    ]} />
+
+    <h2>Principles</h2>
+    <p>Three numbered principles as soft gray cards: a short phrase plus one line. Use for a list of about three.</p>
+    <Principles items={[
+      { title: 'Principle as a short phrase', text: 'One line on what it meant in practice.' },
+      { title: 'Second principle', text: 'One line on what it meant in practice.' },
+      { title: 'Third principle', text: 'One line on what it meant in practice.' },
+    ]} />
+
+    <h2>Features</h2>
+    <p>Headline + one line beside a visual. <code>reverse</code> flips the sides; stacks on phones.</p>
+    <Feature title="Short feature headline" text="One line of explanation, no more." placeholder="<Feature src=… /> or video=…" ratio="16 / 10" />
+    <Feature title="Reversed feature" text="Same block with reverse." placeholder="<Feature reverse />" ratio="16 / 10" reverse />
+
+    <h2>Loop</h2>
+    <p>Muted looping video with rounded corners. Plays only while on screen; still under reduced motion.</p>
+    <Loop alt="<Loop src=&quot;/media/…/clip.mp4&quot; alt=&quot;…&quot; />" caption="Short clips of one feature. Long videos use <Video>." />
+
+    <h2>Brand</h2>
+    <h3>Color</h3>
+    <p>A <code>### Sub-section</code> hangs here as a gray caps label; this paragraph is its 2–3 line rationale.</p>
+    <Swatches
+      items={[
+        { name: 'Orange (example)', hex: '#FD5F32', role: 'Primary', weight: 3 },
+        { name: 'Ink (example)', hex: '#141414', role: 'Text & ground', weight: 2 },
+        { name: 'Green (example)', hex: '#7EFF57', role: 'Accent', weight: 1 },
+        { name: 'White (example)', hex: '#FFFFFF', role: 'Hairline appears', weight: 1 },
+      ]}
+      note="Label color flips for contrast automatically; RGB is derived from HEX; CMYK shows only when given."
+    />
+    <h3>Typography</h3>
+    <p>Live specimen in the actual font (only for fonts licensed for web use), or pass <code>image</code> for an exported specimen.</p>
+    <Specimen font="Inter" name="Inter" role="Example: display & UI" weights={[400, 500, 600, 700, 800]} />
+    <Specimen font="JetBrains Mono" name="JetBrains Mono" role="Example: numbers & labels" weights={[400, 500, 700]} />
+
+    <h2>Media &amp; credits</h2>
+    <p>Video embeds take a Vimeo or YouTube id.</p>
+    <Video title="Example video" caption="<Video vimeo=&quot;…&quot; title=&quot;…&quot; />" />
+    <Credits items={[{ role: 'Team', names: 'Selina Zhou, Cassie Cai' }, { role: 'Advisor', names: 'Name Surname' }, { role: 'Exhibited', names: 'Venue, City, 2026' }]} />
+  </div>
+</Base>

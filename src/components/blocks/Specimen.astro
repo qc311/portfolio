@@ -1,0 +1,55 @@
+---
+// Type specimen: giant "Aa", a row of weights, then the alphabet and numerals — set live in the font.
+// Live fonts available: 'Inter', 'JetBrains Mono' (bundled from src/fonts/, SIL OFL; @font-face in blocks.css).
+// For a font that can't be used on the web, pass `image` (an exported specimen under assets/) instead.
+//   <Specimen font="Inter" name="Inter" role="Display & UI" weights={[400, 600, 800]} />
+//   <Specimen image="projects/x/specimen.jpg" alt="…" name="…" />
+// Styles: src/styles/blocks.css
+import { Image } from 'astro:assets';
+import { getAsset } from '../../lib/images';
+import { family as fontFamily } from './fonts';
+
+interface Props {
+  font?: string;
+  name: string;
+  role?: string;
+  weights?: number[];
+  sample?: string;
+  image?: string;
+  alt?: string;
+}
+const { font, name, role, weights = [400, 500, 600, 700], sample = 'Aa', image, alt = '' } = Astro.props;
+
+const family = fontFamily(font);
+const WEIGHT_NAMES: Record<number, string> = {
+  100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium',
+  600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black',
+};
+const img = image ? getAsset(image) : undefined;
+---
+<section class="specimen span-wide" aria-label={`Type specimen: ${name}`}>
+  {img ? (
+    <div class="specimen__img"><Image src={img} alt={alt} widths={[1024, 1600, 2200]} sizes="100vw" /></div>
+  ) : (
+    <div class="specimen__live" style={`--spec-font:${family}`}>
+      <p class="specimen__aa" aria-hidden="true">{sample}</p>
+      <div class="specimen__info">
+        <p class="specimen__name">{name}</p>
+        {role && <p class="specimen__role">{role}</p>}
+        <ul class="specimen__weights" role="list">
+          {weights.map((w) => (
+            <li>
+              <span class="specimen__w" style={`font-weight:${w}`}>Aa</span>
+              <span class="specimen__wl">{WEIGHT_NAMES[w] ?? w} {w}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="specimen__set" aria-hidden="true">
+          ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />
+          abcdefghijklmnopqrstuvwxyz<br />
+          0123456789 &amp;@%→±
+        </p>
+      </div>
+    </div>
+  )}
+</section>

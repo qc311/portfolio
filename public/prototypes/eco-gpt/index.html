@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eco-GPT · Cloud Signatures prototype</title>
+<!--
+  Eco-GPT, rebuilt Dec 2026 as a static demo for the portfolio page.
+  The original was a coded chat app (Cloud Signatures, Lia Chen · Bruce Xie · Rongying Lin).
+  This version runs offline: replies to the suggested prompts are pre-written;
+  anything typed gets an honest stub. The meter is computed live from the reply's
+  token count with the ranges shown in "How we estimate".
+-->
+<style>
+@font-face{font-family:CP;src:url(fonts/chakra-petch-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:CP;src:url(fonts/chakra-petch-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:CP;src:url(fonts/chakra-petch-600.woff2) format('woff2');font-weight:600;font-display:swap}
+:root{
+  --bg:#0b0b0b; --side:#0b0b0b; --line:#1d1d1d; --t1:#f2f2f2; --t2:#a3a3a3; --t3:#6d6d6d;
+  --bubble:#232b38; --chip:#151515; --chip-b:#262626; --pop:#1e1e1e; --pop-b:#343434;
+  --leaf:#4fae7f; --bolt:#f08a4b; --drop:#6fb6ff; --globe:#48c29a; --pin:#ff6b9a;
+  --input:#1b1b1b;
+}
+body.light{
+  --bg:#fdfdfb; --side:#f4f3ee; --line:#e7e5de; --t1:#161616; --t2:#56564f; --t3:#8a8a83;
+  --bubble:#ecebe4; --chip:#fff; --chip-b:#e2e0d8; --pop:#fff; --pop-b:#dcdad2; --input:#fff;
+  --leaf:#2f8f60; --bolt:#d9661f; --drop:#2b86e0; --globe:#1f9a72; --pin:#e0306f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--t1);font-family:CP,ui-sans-serif,system-ui,sans-serif;font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;overflow:hidden;transition:background .3s,color .3s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.app{display:grid;grid-template-columns:232px 1fr;grid-template-rows:100%;height:100%}
+/* sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.side__top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 14px}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--leaf);display:grid;place-items:center;color:#fff}
+.logo svg{width:16px;height:16px}
+.side a,.side button.row{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:9px;font-size:14px;font-weight:500;color:var(--t1);text-decoration:none;text-align:left;width:100%}
+.side button.row:hover{background:var(--chip)}
+.side__label{font-size:12.5px;color:var(--t3);padding:18px 8px 6px;font-weight:500}
+.chat-item{padding:9px 10px;border-radius:9px;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--chip)}
+.side__empty{font-size:13px;color:var(--t3);padding:4px 10px}
+
+/* main */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;position:relative}
+.top{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}
+.model{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+.model small{font-weight:500;font-size:11px;color:var(--t3);border:1px solid var(--chip-b);border-radius:6px;padding:1px 6px}
+.top__r{display:flex;gap:8px;align-items:center;min-width:0}
+.total{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--chip-b);border-radius:10px;background:var(--chip);
+  font-size:13px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.total svg{color:var(--leaf);width:16px;height:16px}
+.total .sep{color:var(--t3)}
+.total.bump{animation:bump .6s ease}
+@keyframes bump{40%{border-color:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 25%,transparent)}}
+.tools{display:flex;gap:2px;height:32px;padding:0 4px;align-items:center;border-radius:10px;background:var(--chip);border:1px solid var(--chip-b)}
+.tools button{width:28px;height:26px;display:grid;place-items:center;border-radius:7px}
+.tools button:hover{background:var(--chip-b)}
+.tools .leafic{color:var(--leaf)}
+.menu{display:none}
+
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth}
+.col{max-width:720px;margin:0 auto;padding:26px 22px 40px}
+
+/* empty state */
+.empty{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 22px 8px;gap:8px}
+.empty h1{font-size:clamp(22px,3.2vw,30px);font-weight:600;letter-spacing:-.01em}
+.empty p{color:var(--t2);font-size:14px;max-width:30em}
+.slot{width:100%;max-width:620px;margin-top:20px}
+.slot .composer{padding:0}
+.slot form{border-color:var(--leaf);box-shadow:0 0 0 4px color-mix(in srgb,var(--leaf) 14%,transparent),0 10px 30px -14px rgba(0,0,0,.25);animation:invite 2.4s ease-in-out infinite;padding:8px 8px 8px 20px}
+.slot form:focus-within{animation:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--leaf) 24%,transparent)}
+.slot input{height:42px;font-size:16px}
+.slot .ph{left:21px;font-size:16px}
+.slot .foot{display:none}
+@keyframes invite{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--leaf) 8%,transparent),0 10px 30px -14px rgba(0,0,0,.25)}}
+.try{font-size:12px;color:var(--t3);margin-top:22px;letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;max-width:640px}
+.chip{border:1px solid var(--chip-b);background:var(--chip);border-radius:12px;padding:9px 13px;font-size:13.5px;font-weight:500;text-align:left;
+  display:flex;gap:8px;align-items:center;transition:border-color .2s,transform .2s}
+.chip:hover{border-color:var(--leaf);transform:translateY(-1px)}
+.chip em{font-style:normal;color:var(--t3);font-size:12px}
+
+/* messages */
+.msg-u{display:flex;justify-content:flex-end;margin:6px 0 22px}
+.msg-u span{background:var(--bubble);border-radius:20px;padding:10px 18px;max-width:80%;font-weight:500}
+.msg-a{margin-bottom:34px}
+.msg-a .body p{margin:0 0 12px}
+.msg-a .body ul{margin:0 0 12px 0;list-style:none}
+.msg-a .body li{padding-left:16px;position:relative;margin-bottom:3px}
+.msg-a .body li:before{content:'-';position:absolute;left:2px;color:var(--t2)}
+.msg-a .body b{font-weight:600}
+.caret{display:inline-block;width:8px;height:15px;background:var(--t1);vertical-align:-2px;margin-left:2px;animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.thinking{display:flex;gap:5px;padding:8px 0 24px}
+.thinking i{width:7px;height:7px;border-radius:50%;background:var(--t2);animation:dot 1s infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{opacity:.25;transform:translateY(-3px)}}
+
+/* the meter */
+.meterwrap{position:relative;margin-top:4px;opacity:0;transform:translateY(4px);transition:opacity .45s,transform .45s}
+.meterwrap.in{opacity:1;transform:none}
+.meter{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 12px;border:1px solid var(--pop-b);border-radius:12px;background:var(--chip);
+  font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;cursor:help;text-align:left;transition:border-color .2s}
+.meter:hover,.meter[aria-expanded=true]{border-color:var(--leaf)}
+.meter .m{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.meter .dot{color:var(--t3)}
+.meter .loc{color:var(--t3);font-size:11.5px}
+.ico{width:13px;height:13px;flex:none}
+.eq{font-size:12.5px;color:var(--t2);margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.eq .ico{width:12px;height:12px}
+.eq span{display:inline-flex;gap:4px;align-items:center}
+
+.pop{position:absolute;left:0;z-index:20;width:min(380px,calc(100vw - 36px));background:var(--pop);border:1px solid var(--pop-b);border-radius:14px;
+  padding:16px 18px 14px;box-shadow:0 18px 50px -12px rgba(0,0,0,.55);font-size:12.5px;line-height:1.45;
+  opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .2s,transform .2s}
+.pop.down{top:calc(100% + 8px)} .pop.up{bottom:calc(100% + 8px)}
+.pop.open{opacity:1;pointer-events:auto;transform:none}
+.pop h4{font-size:15px;font-weight:600;margin-bottom:10px}
+.pop .k{display:flex;gap:6px;align-items:center;font-weight:500;margin-top:8px}
+.pop .k.e{color:var(--bolt)} .pop .k.w{color:var(--drop)} .pop .k.c{color:var(--globe)}
+.pop .f{color:var(--t2);padding-left:19px;margin-top:2px}
+.pop .f b{color:var(--t1);font-weight:500}
+.pop hr{border:0;border-top:1px solid var(--pop-b);margin:12px 0 10px}
+.pop .note{color:var(--t3);margin-top:8px;display:flex;gap:6px}
+
+/* hint label (first reply only) */
+.hint{position:absolute;left:0;bottom:calc(100% + 8px);z-index:15;background:var(--t1);color:var(--bg);font-size:12px;font-weight:600;
+  padding:5px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;animation:bob 1.4s ease-in-out infinite}
+.hint:after{content:'';position:absolute;left:22px;bottom:-4px;width:8px;height:8px;background:var(--t1);transform:rotate(45deg)}
+@keyframes bob{50%{transform:translateY(-4px)}}
+
+/* composer */
+.composer{flex:none;padding:0 22px 16px}
+.composer form{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px;background:var(--input);border:1px solid var(--chip-b);border-radius:22px;padding:6px 6px 6px 18px}
+.composer input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--t1);font:inherit;font-size:15px;height:36px}
+.composer input::placeholder{color:var(--t3)}
+.ph{position:absolute;left:19px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--t3);font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 70px)}
+.ph:after{content:'';display:inline-block;width:2px;height:1.05em;background:var(--leaf);margin-left:2px;vertical-align:-3px;animation:blink 1s steps(1) infinite}
+.composer form{position:relative}
+.ph.rest:after{display:none}
+.send:not(:disabled){background:var(--leaf);color:#fff}
+.send{width:34px;height:34px;border-radius:50%;background:var(--t1);color:var(--bg);display:grid;place-items:center;flex:none;transition:opacity .2s}
+.send:disabled{opacity:.3;cursor:default}
+.send svg{width:16px;height:16px}
+.foot{max-width:720px;margin:7px auto 0;text-align:center;font-size:11.5px;color:var(--t3)}
+.foot b{color:var(--leaf);font-weight:500}
+
+@media (max-width:700px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .menu{display:grid}
+  .top{padding:0 10px}
+  .model small{display:none}
+  .total{padding:0 9px;font-size:12px;gap:6px}
+  .total .kg,.total .sep2{display:none}
+  .tools .sun{display:none}
+  .tools{padding:0 2px}
+  .col{padding:20px 16px 30px}
+  .composer{padding:0 12px 12px}
+  .foot{display:none}
+  .chips{flex-direction:column;align-items:stretch}
+  .msg-u span{max-width:88%}
+  body{font-size:14.5px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="light">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bolt" viewBox="0 0 16 16"><path d="M9.2 1 3.5 9h4l-1 6 5.9-8.2h-4.1z" fill="var(--bolt)"/></symbol>
+  <symbol id="drop" viewBox="0 0 16 16"><path d="M8 1.5S3.5 6.6 3.5 9.7a4.5 4.5 0 0 0 9 0C12.5 6.6 8 1.5 8 1.5z" fill="var(--drop)"/></symbol>
+  <symbol id="globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--globe)"/><path d="M4 5.2c1.3.2 2 .9 2 2s1.3 1.2 1.5 2.3-.6 1.8-.2 3M10.2 2.4c-.4 1.1.2 1.9 1.3 2s1.6 1.4 1.1 2.6" stroke="rgba(0,0,0,.35)" stroke-width="1.1" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="pin" viewBox="0 0 16 16"><path d="M8 15s4.5-5 4.5-8.3a4.5 4.5 0 0 0-9 0C3.5 10 8 15 8 15z" fill="var(--pin)"/><circle cx="8" cy="6.7" r="1.6" fill="var(--bg)"/></symbol>
+  <symbol id="bulb" viewBox="0 0 16 16"><path d="M5.2 10.3C4 9.3 3.4 8 3.4 6.6a4.6 4.6 0 0 1 9.2 0c0 1.4-.6 2.7-1.8 3.7v1.4H5.2z" fill="#f5c542"/><rect x="5.6" y="12.4" width="4.8" height="2.2" rx=".8" fill="#9aa0a6"/></symbol>
+  <symbol id="car" viewBox="0 0 16 16"><path d="M2 10V8.2l1.6-3.4c.2-.5.7-.8 1.2-.8h6.4c.5 0 1 .3 1.2.8L14 8.2V10c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z" fill="#e25555"/><circle cx="4.8" cy="11.2" r="1.5" fill="#333"/><circle cx="11.2" cy="11.2" r="1.5" fill="#333"/><path d="M4.4 7.5 5.4 5.3h5.2l1 2.2z" fill="#bfe3ff"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side" aria-label="Chats">
+    <div class="side__top">
+      <span class="logo" title="Eco-GPT"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/></svg></span>
+      <svg class="i" viewBox="0 0 24 24" style="color:var(--t2)"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg>
+    </div>
+    <button class="row" data-new><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>New chat</button>
+    <button class="row" tabindex="-1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>Search chats</button>
+    <p class="side__label">Chats</p>
+    <div id="history"><p class="side__empty">No chats yet</p></div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div class="model">
+        <button class="menu" data-new aria-label="New chat"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+        Eco-GPT <small>demo</small>
+      </div>
+      <div class="top__r">
+        <div class="total" id="total" title="This conversation so far">
+          <svg class="i" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+          <span id="tWh">0.00–0.00 Wh</span><span class="sep">·</span><span id="tmL">0–0 mL</span><span class="sep sep2">·</span><span class="kg" id="tkg">0.0000–0.0000 kg</span>
+        </div>
+        <div class="tools">
+          <button class="leafic" title="Eco meter on" tabindex="-1"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/></svg></button>
+          <button class="sun" id="theme" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <div class="empty" id="empty">
+        <h1>Ask anything.</h1>
+        <p>Every answer comes with a meter: the electricity, cooling water and carbon it took to write it.</p>
+        <div class="slot" id="slot"></div>
+        <button id="begin" hidden aria-hidden="true" tabindex="-1"></button>
+        <p class="try">or start with one of ours</p>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="col" id="log" hidden></div>
+    </div>
+
+    <div class="composer" id="composer">
+      <form id="form" autocomplete="off">
+        <span class="ph" id="ph" aria-hidden="true"></span>
+        <input id="q" aria-label="Message Eco-GPT">
+        <button class="send" id="send" disabled aria-label="Send"><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </form>
+      <p class="foot"><b>Estimates</b> are ranges. The data center behind a reply is never disclosed.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ---------- estimation model (shown to the user in "How we estimate") ---------- */
+const M = {
+  jPerToken: [0.5, 2.0],   // inference energy per token, J
+  pue: [1.1, 1.2],         // facility overhead
+  wue: [0, 2],             // L/kWh, depends on cooling method
+  grid: [0.25, 0.45],      // kg CO2e per kWh, regional average
+  ledW: 9,                 // LED bulb, W
+  carKgPerMile: 0.4        // average US passenger car
+};
+const est = (tokens) => {
+  const wh = [tokens * M.jPerToken[0] / 3600 * M.pue[0], tokens * M.jPerToken[1] / 3600 * M.pue[1]];
+  return { tokens, wh, ml: [wh[0] * M.wue[0], wh[1] * M.wue[1]], kg: [wh[0] / 1000 * M.grid[0], wh[1] / 1000 * M.grid[1]] };
+};
+const tok = (s) => Math.max(1, Math.round(s.replace(/<[^>]+>/g, '').length / 4));
+
+/* ---------- formatting ---------- */
+const fWh = (v) => v < 0.1 ? v.toFixed(3) : v < 1 ? v.toFixed(2) : v.toFixed(1);
+const fmL = (v) => v === 0 ? '0' : v < 0.1 ? v.toFixed(2) : v.toFixed(1);
+const fkg = (v) => v === 0 ? '0' : v.toFixed(Math.min(8, Math.max(4, -Math.floor(Math.log10(v)) + 1)));
+const range = (a, f) => `${f(a[0])}–${f(a[1])}`;
+const mid = (a) => (a[0] + a[1]) / 2;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function equivalents(e) {
+  const secs = Math.max(1, Math.round(mid(e.wh) / M.ledW * 3600));
+  const drops = mid(e.ml) / 0.05;
+  const inches = mid(e.kg) / M.carKgPerMile * 63360;
+  const led = secs < 90 ? plural(secs, 'second') : plural(Math.round(secs / 60), 'minute');
+  const water = drops < 1 ? 'less than a drop' : drops < 20 ? `about ${plural(Math.round(drops), 'drop')}` : `about ${Math.round(mid(e.ml))} mL`;
+  const car = inches < 1 ? 'less than an inch of driving' : inches < 36 ? `driving ${plural(Math.round(inches), 'inch').replace('inchs','inches')}` : `driving ${plural(Math.round(inches / 12), 'foot').replace('foots','feet')}`;
+  return { led: `LED bulb for ${led}`, water, car };
+}
+const use = (id, c = 'ico') => `<svg class="${c}"><use href="#${id}"/></svg>`;
+
+/* ---------- canned replies ---------- */
+const P = [
+  { q: 'How much water do I need to drink every day?', tag: 'short', a: [
+    'It depends on your age, size, activity level, climate and health, so there is no single number. A common rule of thumb is the "8×8" rule: eight 8-ounce glasses a day, roughly 2 liters.',
+    'The U.S. National Academies suggest a total daily fluid intake, from all drinks and food, of about:',
+    ['About 3.7 liters (roughly 15 cups) for men', 'About 2.7 liters (roughly 11 cups) for women'],
+    'About a fifth of that usually comes from food. You need more in hot weather, during exercise, or when pregnant or breastfeeding. Thirst and pale-yellow urine are good everyday guides.'
+  ]},
+  { q: 'How much food do I need every day?', tag: 'medium', a: [
+    'Daily needs vary with age, sex, body size and how active you are. As a general frame, U.S. dietary guidelines suggest:',
+    '<b>Calories</b>',
+    ['Adult women: roughly 1,600–2,400 per day', 'Adult men: roughly 2,000–3,000 per day'],
+    '<b>Balance of nutrients</b>',
+    ['Carbohydrates: 45–65% of calories', 'Protein: 10–35% of calories', 'Fat: 20–35% of calories'],
+    '<b>Food groups</b>',
+    ['Vegetables and fruit: at least 5 servings', 'Whole grains: about half of all grains you eat', 'Protein: a mix of beans, fish, poultry, eggs, nuts or lean meat', 'Dairy or fortified alternatives: about 3 servings'],
+    'These are starting points, not prescriptions. A doctor or registered dietitian can tailor them to you.'
+  ]},
+  { q: 'What does a data center actually do when I ask you something?', tag: 'medium', a: [
+    'Your message travels over fiber to a facility full of servers. Roughly, four systems wake up:',
+    ['<b>Network equipment</b> routes your request in and the reply back out.', '<b>Servers with AI accelerators</b> run the model, one token at a time. This is where most of the electricity for a prompt goes.', '<b>Cooling</b> removes the heat those chips produce, with fans, chillers, liquid loops or evaporative towers that consume water.', '<b>Power systems</b> (transformers, batteries, backup diesel generators) keep all of it running without interruption.'],
+    'One prompt is tiny. The facility is not: it draws power and water around the clock, from a grid and a watershed it shares with its neighbors. That is why this meter exists.'
+  ]},
+  { q: 'Plan a 3-day trip to Boston', tag: 'long', a: [
+    '<b>Day 1: History and the harbor</b>',
+    ['Morning: walk the Freedom Trail from Boston Common to the Old State House', 'Lunch at Quincy Market', 'Afternoon: North End streets, the Paul Revere House and Old North Church', 'Evening: dinner in the North End, then a walk along the harbor at sunset'],
+    '<b>Day 2: Museums and the Back Bay</b>',
+    ['Morning: Museum of Fine Arts, or the Isabella Stewart Gardner Museum next door', 'Afternoon: the Back Bay Fens, then Newbury Street and Copley Square', 'Look into the Boston Public Library courtyard', 'Evening: a game at Fenway Park or dinner in the South End'],
+    '<b>Day 3: Cambridge</b>',
+    ['Take the Red Line to Harvard Square and walk Harvard Yard', 'Lunch in the Square, then the Harvard Art Museums', 'Afternoon: walk or bike along the Charles River toward MIT', 'Evening: sunset over the river from the Longfellow Bridge'],
+    '<b>Tips</b>',
+    ['Buy a CharlieCard for the T; you will not need a car', 'Spring and fall are the best seasons; summer is busy and winter is cold', 'Book Fenway tickets and popular North End restaurants ahead'],
+    'Want me to adjust this for a budget, kids, or a particular interest?'
+  ]}
+];
+/* typed questions: a few topics the prototype was built to talk about, matched by keyword */
+const K = [
+  { k: /water|cool|evapor|drink/i, a: [
+    'Data centers use water mainly to cool their chips. In evaporative cooling towers, heat leaves as water vapor, so that water is gone from the local supply rather than returned.',
+    'How much depends on the cooling method and the weather. Engineers describe it as WUE, liters per kilowatt-hour: close to zero for dry or closed-loop cooling, around 1–2 L/kWh for evaporative towers, and more on hot, dry days.',
+    'So the same answer can cost almost no water in one facility and a few milliliters in another. That is why the meter below shows a range.'
+  ]},
+  { k: /google|search|compare|worse|vs\b|versus/i, a: [
+    'Usually, yes, per question. A classic web search mostly looks up an index that already exists. A chatbot writes a new answer one token at a time on power-hungry accelerators, so a long reply costs more than a short one.',
+    'Published estimates vary a lot, because companies don’t disclose which hardware, data center or grid served a request. Treat any single number with suspicion, including this meter’s, which is why it shows ranges.'
+  ]},
+  { k: /reduce|less|lower|green|sustainab|cut|better|tips?|impact/i, a: [
+    'A few habits help, and the experts we interviewed said the same:',
+    ['<b>Ask for what you need.</b> Shorter answers mean fewer tokens.', '<b>Don’t regenerate</b> an answer five times; edit the prompt instead.', '<b>Use a smaller model</b> when it does the job just as well.', '<b>Batch heavy work</b> for times when the grid is cleaner.'],
+    'The bigger levers sit with companies and regulators: disclosure of energy and water, siting, and who pays for grid upgrades.'
+  ]},
+  { k: /data ?cent|server|where|who|communit|neighbo|town|live/i, a: [
+    'Data centers cluster where land, power and fiber are cheap and approvals are quick: Northern Virginia, central Oregon, Arizona, the Midwest.',
+    'Their neighbors feel them as noise, diesel generator tests, water draw in hot seasons, new transmission lines and sometimes higher electricity bills. Several towns in Michigan, Pennsylvania and Virginia have pushed back on new campuses in the last few years.',
+    'The research behind this prototype follows those cases: scroll down the page to read it.'
+  ]},
+  { k: /carbon|co2|climate|emission|grid|electric|energy|power/i, a: [
+    'The carbon of an answer depends less on the answer than on the grid behind the data center. The same kilowatt-hour can emit under 0.1 kg of CO₂ on a hydro-heavy grid and more than 0.7 kg on a coal-heavy one.',
+    'Because operators rarely say which facility served you, the meter uses a regional average range of 0.25–0.45 kg per kWh.'
+  ]}
+];
+const FALLBACK = (q) => [
+  'This portfolio version runs offline, so it can’t answer open questions. It can still meter them.',
+  `Below is the estimate for a typical reply of about 250 tokens to your ${tok(q)}-token question. Ask about water, carbon, data centers, search, or how to cut your footprint to get a real answer.`
+];
+const PH = ['How much water does an AI answer use?', 'Is this worse than a Google search?', 'How can I use AI with less impact?', 'Who lives next to a data center?'];
+
+const toHTML = (a) => a.map((b) => Array.isArray(b) ? `<ul>${b.map((li) => `<li>${li}</li>`).join('')}</ul>` : `<p>${b}</p>`).join('');
+
+/* ---------- UI ---------- */
+const $ = (s) => document.querySelector(s);
+const log = $('#log'), empty = $('#empty'), scroll = $('#scroll'), q = $('#q'), send = $('#send');
+let total = { wh: [0, 0], ml: [0, 0], kg: [0, 0] }, busy = false, count = 0, hinted = false;
+
+$('#chips').innerHTML = P.map((p, i) => `<button class="chip" data-i="${i}">${p.q} <em>${p.tag}</em></button>`).join('');
+$('#chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) ask(P[+b.dataset.i].q, P[+b.dataset.i].a); });
+q.addEventListener('input', () => { send.disabled = !q.value.trim() || busy; ph.style.visibility = q.value ? 'hidden' : 'visible'; });
+empty.addEventListener('click', (e) => { if (!e.target.closest('button')) q.focus(); });
+$('#begin').addEventListener('click', () => setTimeout(() => q.focus(), 60)); // pressed by the page's "Try Eco-GPT" button
+
+/* the composer sits in the middle of the empty chat, then docks at the bottom */
+const composer = $('#composer'), slot = $('#slot'), main = document.querySelector('.main');
+const dock = (center) => { if (center) slot.appendChild(composer); else main.appendChild(composer); };
+dock(true);
+
+/* placeholder that types example questions, so it's obvious you can type */
+const ph = $('#ph'); let phI = 0, phStop = false;
+async function phLoop() {
+  if (reduced) { ph.textContent = PH[0]; return; }
+  while (true) {
+    const text = PH[phI++ % PH.length];
+    for (let i = 1; i <= text.length; i++) { if (phStop) return; ph.textContent = text.slice(0, i); await sleep(45); }
+    await sleep(1600);
+    for (let i = text.length; i >= 0; i--) { if (phStop) return; ph.textContent = text.slice(0, i); await sleep(18); }
+    await sleep(300);
+  }
+}
+const stopPh = () => { phStop = true; ph.textContent = 'Message Eco-GPT…'; ph.classList.add('rest'); };
+$('#form').addEventListener('submit', (e) => {
+  e.preventDefault(); const v = q.value.trim(); if (!v || busy) return;
+  const hit = P.find((p) => p.q.toLowerCase().replace(/\W/g, '') === v.toLowerCase().replace(/\W/g, ''));
+  const kw = !hit && K.find((x) => x.k.test(v));
+  ask(v, hit ? hit.a : kw ? kw.a : FALLBACK(v), hit || kw ? 0 : 250);
+  q.value = ''; send.disabled = true; ph.style.visibility = 'visible';
+});
+document.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', reset));
+$('#theme').addEventListener('click', () => document.body.classList.toggle('light'));
+
+function reset() {
+  if (busy) return;
+  log.innerHTML = ''; log.hidden = true; empty.hidden = false; count = 0; dock(true);
+  total = { wh: [0, 0], ml: [0, 0], kg: [0, 0] }; paintTotal(false);
+  $('#history').innerHTML = '<p class="side__empty">No chats yet</p>';
+}
+function paintTotal(bump = true) {
+  $('#tWh').textContent = `${range(total.wh, fWh)} Wh`;
+  $('#tmL').textContent = `${range(total.ml, fmL)} mL`;
+  $('#tkg').textContent = `${range(total.kg, fkg)} kg`;
+  if (bump) { const t = $('#total'); t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); }
+}
+const toBottom = () => { scroll.scrollTop = scroll.scrollHeight; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function ask(question, answer, extraTokens = 0) {
+  if (busy) return; busy = true; send.disabled = true;
+  if (!count) { empty.hidden = true; log.hidden = false; dock(false); stopPh();
+    $('#history').innerHTML = `<div class="chat-item">${question}</div>`; }
+  count++;
+  log.insertAdjacentHTML('beforeend', `<div class="msg-u"><span></span></div>`);
+  log.lastElementChild.querySelector('span').textContent = question;
+  log.insertAdjacentHTML('beforeend', `<div class="thinking"><i></i><i></i><i></i></div>`);
+  toBottom(); await sleep(reduced ? 0 : 700);
+  log.lastElementChild.remove();
+
+  const html = toHTML(answer);
+  const wrap = document.createElement('div'); wrap.className = 'msg-a';
+  wrap.innerHTML = `<div class="body"></div>`; log.appendChild(wrap);
+  const body = wrap.querySelector('.body');
+  // stream word by word, block by block
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  if (reduced) body.innerHTML = html;
+  else for (const block of [...tmp.children]) {
+    const el = block.cloneNode(true); body.appendChild(el);
+    const leaves = el.tagName === 'UL' ? [...el.children] : [el];
+    for (const leaf of leaves) {
+      const full = leaf.innerHTML; const parts = full.split(/(\s+)/); leaf.innerHTML = '';
+      for (let i = 0; i < parts.length; i += 6) { leaf.innerHTML = parts.slice(0, i + 6).join('') + '<span class="caret"></span>'; toBottom(); await sleep(28); }
+      leaf.innerHTML = full;
+    }
+  }
+  const e = est(tok(question) + tok(html) + extraTokens);
+  const eq = equivalents(e);
+  wrap.insertAdjacentHTML('beforeend', `
+    <div class="meterwrap">
+      <button class="meter" aria-expanded="false" aria-label="Footprint of this reply. Show how it is estimated">
+        <span class="m">${use('bolt')}~${range(e.wh, fWh)} Wh</span><span class="dot">·</span>
+        <span class="m">${use('drop')}${range(e.ml, fmL)} mL</span><span class="dot">·</span>
+        <span class="m">${use('globe')}${range(e.kg, fkg)} kg</span>
+        <span class="m loc">${use('pin')}unknown</span>
+      </button>
+      <div class="eq">≈ <span>${use('bulb')}${eq.led}</span>·<span>${use('drop')}${eq.water}</span>·<span>${use('car')}${eq.car}</span></div>
+      <div class="pop" role="dialog" aria-label="How we estimate">
+        <h4>How we estimate</h4>
+        <div class="k e">${use('bolt')}Energy (Wh)</div>
+        <div class="f">Wh = tokens (<b>${e.tokens}</b>) × J/token (<b>0.5–2.0</b>) ÷ 3,600 × PUE (<b>1.1–1.2</b>)</div>
+        <div class="k w">${use('drop')}Water (mL)</div>
+        <div class="f">mL = Wh × WUE (<b>0–2 L/kWh</b>, depends on the cooling method)</div>
+        <div class="k c">${use('globe')}Carbon (kg CO₂e)</div>
+        <div class="f">kg = Wh ÷ 1,000 × grid intensity (<b>0.25–0.45 kg/kWh</b>, regional average)</div>
+        <hr>
+        <div class="f" style="padding:0">Equivalents use the middle of each range: a 9 W LED bulb, a 0.05 mL drop, and 400 g CO₂ per mile for an average car.</div>
+        <div class="note">${use('pin')}<span>Shown as ranges because the data center that served this reply, its cooling and its grid are not disclosed. Actual values may vary.</span></div>
+      </div>
+    </div>`);
+  const mw = wrap.querySelector('.meterwrap');
+  requestAnimationFrame(() => mw.classList.add('in'));
+  bindMeter(mw);
+  ['wh', 'ml', 'kg'].forEach((k) => { total[k][0] += e[k][0]; total[k][1] += e[k][1]; });
+  paintTotal();
+  if (!hinted) { hinted = true; mw.insertAdjacentHTML('afterbegin', '<span class="hint">Hover or tap the meter</span>'); }
+  toBottom();
+  busy = false; send.disabled = !q.value.trim();
+}
+
+function bindMeter(mw) {
+  const btn = mw.querySelector('.meter'), pop = mw.querySelector('.pop');
+  const place = () => {
+    const r = btn.getBoundingClientRect(), s = scroll.getBoundingClientRect();
+    const below = s.bottom - r.bottom, above = r.top - s.top;
+    pop.classList.toggle('up', below < 300 && above > below); pop.classList.toggle('down', !(below < 300 && above > below));
+  };
+  const open = (v) => {
+    document.querySelectorAll('.pop.open').forEach((p) => { if (p !== pop) { p.classList.remove('open'); p.previousElementSibling.previousElementSibling.setAttribute('aria-expanded', 'false'); } });
+    if (v) place();
+    pop.classList.toggle('open', v); btn.setAttribute('aria-expanded', String(v));
+    if (v) {
+      document.querySelectorAll('.hint').forEach((h) => h.remove());
+      // keep the whole panel inside the chat area
+      const pr = pop.getBoundingClientRect(), sr = scroll.getBoundingClientRect();
+      if (pr.bottom > sr.bottom - 8) scroll.scrollBy({ top: pr.bottom - sr.bottom + 16 });
+      else if (pr.top < sr.top + 8) scroll.scrollBy({ top: pr.top - sr.top - 16 });
+    }
+  };
+  let pinned = false;
+  if (matchMedia('(hover: hover)').matches) {
+    mw.addEventListener('mouseenter', () => { if (!pinned) open(true); });
+    mw.addEventListener('mouseleave', () => { if (!pinned) open(false); });
+  }
+  btn.addEventListener('click', (ev) => { ev.stopPropagation(); pinned = !(pinned && pop.classList.contains('open')); open(pinned); });
+  document.addEventListener('click', (ev) => { if (!mw.contains(ev.target)) { pinned = false; open(false); } });
+  addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { pinned = false; open(false); } });
+}
+paintTotal(false);
+phLoop();
+</script>
+</body>
+</html>

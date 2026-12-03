@@ -1,0 +1,363 @@
+---
+// Homepage: the Selected Works on a draggable 3D ring (after shadcnblocks "coverflow3"), above the
+// hero sentence. Images only, no text. The ring turns slowly on its own; drag, swipe, horizontal
+// trackpad scroll, shift+wheel or the arrow keys turn it by hand, and vertical scrolling always
+// passes through to the page. Pointing at a card (only the card, not the space around it) eases the
+// ring to a stop where it is and plays that card's loop; moving off it lets the ring turn again.
+// Clicking the front card opens the project; clicking a side card turns it to the front.
+// The ring never exceeds the page width.
+import { Image } from 'astro:assets';
+import type { Project } from '../lib/content';
+
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+---
+<div class="cr" data-cover-ring style={`--n:${projects.length}`}>
+  <!-- a quiet affordance; fades away once the visitor has turned the ring themselves -->
+  <p class="cr__hint" aria-hidden="true">
+    <span class="cr__arrow cr__arrow--l">←</span>
+    <span class="cr__word" data-touch="Swipe">Drag</span>
+    <span class="cr__arrow cr__arrow--r">→</span>
+  </p>
+
+  <div
+    class="cr__stage"
+    tabindex="0"
+    role="group"
+    aria-roledescription="carousel"
+    aria-label="Selected Works — drag, or use the arrow keys, to turn"
+  >
+    <ol class="cr__spin" role="list">
+      {projects.map((p, i) => (
+        <li class="cr__card" style={`--i:${i}`}>
+          <a
+            href={`/work/${p.id}/`}
+            draggable="false"
+            tabindex="-1"
+            data-title={p.data.title}
+            aria-label={p.data.title}
+          >
+            {p.data.cover && (
+              <Image src={p.data.cover} alt="" widths={[480, 720, 960]} sizes="(max-width: 760px) 60vw, 28vw" loading="eager" draggable="false" />
+            )}
+            {p.data.coverVideo && <video muted loop playsinline preload="none" data-src={p.data.coverVideo}></video>}
+            <span class="cr__veil"></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+</div>
+
+<style>
+  .cr {
+    /* card size; the ring's radius is derived from it in JS, and the stage clips anything
+       wider than the page */
+    --cw: clamp(13rem, 23vw, 23rem);
+    --ch: calc(var(--cw) * 0.75);
+    width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    order: -1;            /* above the sentence; after it in the document */
+  }
+
+  .cr__stage {
+    position: relative;
+    width: 100%;
+    height: calc(var(--ch) * 1.2);
+    perspective: 1700px;
+    perspective-origin: 50% 45%;
+    overflow-x: clip;     /* never wider than the page */
+    overflow-y: visible;
+    touch-action: pan-y;  /* vertical swipes scroll the page */
+    cursor: grab;
+    -webkit-user-select: none; user-select: none;
+    outline: none;
+  }
+  .cr__stage:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); border-radius: var(--radius-md); }
+  .cr.is-dragging .cr__stage { cursor: grabbing; }
+
+  .cr__spin {
+    position: absolute; left: 50%; top: calc(var(--ch) * 0.1);
+    width: var(--cw); height: var(--ch);
+    margin: 0 0 0 calc(var(--cw) / -2); padding: 0; list-style: none;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .cr__card {
+    position: absolute; inset: 0;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    /* transform set in JS: rotateY(i · step) translateZ(radius) */
+  }
+  .cr__card a {
+    position: relative; display: block; width: 100%; height: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--tile);
+    box-shadow:
+      0 0 0 1px rgba(20, 20, 19, 0.06),
+      0 30px 50px -28px rgba(20, 20, 19, 0.42);
+    -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  .cr.is-dragging .cr__card a { cursor: grabbing; }
+  .cr__card :is(img, video) {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    -webkit-user-drag: none; pointer-events: none;
+  }
+  .cr__card video { opacity: 0; transition: opacity 500ms var(--ease); }
+  .cr__card video.is-playing { opacity: 1; }
+  /* cards turned away from the front go pale and soft (opacity set in JS) */
+  .cr__veil {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: var(--veil, 0);
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
+      rgba(251, 251, 248, 0.78);
+  }
+
+
+  /* --- Hint ------------------------------------------------------------------------ */
+  .cr__hint {
+    display: flex; align-items: center; gap: 0.55em;
+    margin-bottom: var(--s-1);
+    font-family: var(--f-sans); font-size: var(--t-label); font-weight: 500;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: #bdbcb5;   /* lighter than --ink-3: a hint, not a label */
+    pointer-events: none;
+    transition: opacity 600ms var(--ease);
+  }
+  .cr__arrow { font-weight: 300; letter-spacing: 0; animation: cr-nudge 2.8s var(--ease) infinite; }
+  .cr__arrow--l { --dx: -3px; }
+  .cr__arrow--r { --dx: 3px; }
+  .cr.has-turned .cr__hint { opacity: 0; }
+  @keyframes cr-nudge { 0%, 60%, 100% { translate: 0 0; } 30% { translate: var(--dx) 0; } }
+  @media (prefers-reduced-motion: reduce) { .cr__arrow { animation: none; } }
+
+  @media (max-width: 760px) {
+    .cr { --cw: 62vw; }
+    .cr__stage { perspective: 1000px; }
+  }
+</style>
+
+<script>
+  const el = document.querySelector<HTMLElement>('[data-cover-ring]');
+  if (el) coverRing(el);
+
+  function coverRing(root: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>('.cr__stage')!;
+    const spin = root.querySelector<HTMLElement>('.cr__spin')!;
+    const cards = [...root.querySelectorAll<HTMLElement>('.cr__card')];
+    const links = cards.map((c) => c.querySelector('a')!);
+    const N = cards.length;
+    if (!N) return;
+
+    const STEP = 360 / N;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const touch = matchMedia('(hover: none)').matches;
+    const AUTO = reduce ? 0 : -5;          // deg/s: slow and glanceable, one card every 9 s
+    const RESUME_AFTER = 2500;             // ms after you let go before it turns on its own again
+
+    // state
+    let angle = 0, vel = 0;
+    // turning on its own from the first frame
+    let mode: 'auto' | 'drag' | 'coast' | 'snap' | 'rest' = reduce ? 'rest' : 'auto';
+    let target = 0;
+    let restSince = performance.now();
+    let hovering = false, focused = false;
+    let radius = 0, pxToDeg = 0;
+    let playing = -1, hoverCard = -1;
+    let inView = true, raf = 0, prev = performance.now();
+
+    const mod = (a: number, n: number) => ((a % n) + n) % n;
+    const rel = (a: number) => { const r = mod(a + 180, 360) - 180; return r; };
+
+    function layout() {
+      const w = spin.offsetWidth;
+      const gap = Math.max(14, w * 0.07);
+      radius = (w + gap) / (2 * Math.tan(Math.PI / N));
+      pxToDeg = 180 / (Math.PI * radius);    // 1px of drag = 1px of travel at the front
+      cards.forEach((c, i) => { c.style.transform = `rotateY(${i * STEP}deg) translateZ(${radius.toFixed(1)}px)`; });
+    }
+
+    function frontIndex(a: number) { return mod(Math.round(-a / STEP), N); }
+
+    function setPlaying(i: number) {
+      if (i === playing || touch || reduce) return;
+      if (playing >= 0) {
+        const v = cards[playing].querySelector('video');
+        if (v) { v.pause(); v.classList.remove('is-playing'); }
+      }
+      playing = i;
+      if (i < 0) return;
+      const v = cards[i].querySelector('video');
+      if (!v) return;
+      if (!v.src && v.dataset.src) v.src = v.dataset.src;
+      if (v.readyState >= 3) v.classList.add('is-playing');
+      else v.addEventListener('playing', () => v.classList.add('is-playing'), { once: true });
+      v.play().catch(() => {});
+    }
+
+    function snapTo(i?: number) {
+      if (i === undefined) target = Math.round(angle / STEP) * STEP;
+      else {
+        // shortest way round to card i
+        const base = -i * STEP;
+        target = angle + rel(base - angle);
+      }
+      mode = 'snap';
+      root.classList.remove('is-resting');
+      kick();
+    }
+
+    function frame(now: number) {
+      raf = 0;
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+
+      if (mode === 'auto') {
+        if (focused) snapTo();
+        else {
+          // pointing at a card eases the ring to a stop right where it is; off the card it turns
+          const want = hovering ? 0 : AUTO;
+          vel += (want - vel) * (1 - Math.exp(-dt * (hovering ? 5 : 1.5)));
+          angle += vel * dt;
+        }
+      } else if (mode === 'coast') {
+        angle += vel * dt;
+        vel *= Math.exp(-dt * 3.2);
+        if (Math.abs(vel) < 40) {
+          // land on the card the throw is heading for
+          target = Math.round((angle + vel * 0.18) / STEP) * STEP;
+          mode = 'snap'; root.classList.remove('is-resting');
+        }
+      } else if (mode === 'snap') {
+        const k = reduce ? 1 : 1 - Math.exp(-dt * 9);
+        angle += (target - angle) * k;
+        if (Math.abs(target - angle) < 0.05) {
+          angle = target; vel = 0; mode = 'rest'; restSince = now;
+          root.classList.add('is-resting');
+        }
+      } else if (mode === 'rest') {
+        if (!hovering && !focused && !reduce && now - restSince > RESUME_AFTER) {
+          mode = 'auto'; root.classList.remove('is-resting');
+        }
+      }
+
+      spin.style.transform = `translateZ(${(-radius).toFixed(1)}px) rotateY(${angle.toFixed(3)}deg)`;
+      for (let i = 0; i < N; i++) {
+        const a = Math.abs(rel(angle + i * STEP));            // 0 = front
+        cards[i].style.setProperty('--veil', Math.min(0.62, (a / STEP) * 0.34).toFixed(3));
+      }
+      setPlaying(hoverCard >= 0 ? hoverCard : mode === 'rest' ? frontIndex(angle) : -1);
+
+      if (inView && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+    function kick() { if (!raf && inView && !document.hidden) { prev = performance.now(); raf = requestAnimationFrame(frame); } }
+
+    // --- drag / swipe ------------------------------------------------------------
+    let dragging = false, moved = 0, lastX = 0, lastT = 0, pid = -1;
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true; moved = 0; lastX = e.clientX; lastT = performance.now(); pid = e.pointerId;
+      vel = 0; mode = 'drag'; root.classList.remove('is-resting');
+      kick();
+    });
+    addEventListener('pointermove', (e) => {
+      if (!dragging || e.pointerId !== pid) return;
+      const now = performance.now();
+      const dx = e.clientX - lastX;
+      const da = dx * pxToDeg;
+      angle += da;
+      const inst = da / Math.max((now - lastT) / 1000, 0.008);
+      vel = vel * 0.6 + inst * 0.4;
+      moved += Math.abs(dx);
+      lastX = e.clientX; lastT = now;
+      if (moved > 4) root.classList.add('is-dragging');
+      if (moved > 24) markTurned();
+    });
+    const release = (e: PointerEvent) => {
+      if (!dragging || e.pointerId !== pid) return;
+      dragging = false;
+      root.classList.remove('is-dragging');
+      if (performance.now() - lastT > 90) vel = 0;           // held still before letting go
+      vel = Math.max(-420, Math.min(420, vel));
+      if (Math.abs(vel) > 40) mode = 'coast'; else snapTo();
+      kick();
+    };
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
+
+    // clicks: a drag is not a click; a side card turns to the front; the front card opens
+    stage.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest('a');
+      if (moved > 5) { e.preventDefault(); moved = 0; return; }
+      if (!a) return;
+      const i = links.indexOf(a as HTMLAnchorElement);
+      if (i >= 0 && i !== frontIndex(angle)) { e.preventDefault(); snapTo(i); }
+    });
+
+    // --- horizontal scroll turns the ring; vertical scroll is left to the page ---------
+    let wheelTimer = 0;
+    stage.addEventListener('wheel', (e) => {
+      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+      const horizontal = Math.abs(dx) > Math.abs(e.shiftKey ? 0 : e.deltaY);
+      if (!horizontal || !dx) return;                         // let the page scroll
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 16 : 1;
+      angle -= dx * unit * pxToDeg;
+      markTurned();
+      mode = 'drag'; root.classList.remove('is-resting');
+      kick();
+      clearTimeout(wheelTimer);
+      wheelTimer = window.setTimeout(() => snapTo(), 140);    // pause when the scroll stops
+    }, { passive: false });
+
+    // --- hover pauses; keyboard turns one card at a time -----------------------------
+    // hover region = the cards themselves, not the stage around them
+    if (!touch) {
+      links.forEach((a, i) => {
+        a.addEventListener('pointerenter', () => { if (dragging) return; hovering = true; hoverCard = i; kick(); });
+        a.addEventListener('pointerleave', () => {
+          if (hoverCard === i) { hovering = false; hoverCard = -1; }
+          if (mode === 'rest') { mode = 'auto'; root.classList.remove('is-resting'); }   // carry on at once
+          kick();
+        });
+      });
+    }
+    stage.addEventListener('focus', () => { focused = true; kick(); });
+    stage.addEventListener('blur', () => { focused = false; restSince = performance.now(); kick(); });
+    stage.addEventListener('keydown', (e) => {
+      const f = frontIndex(target === angle ? angle : target);
+      if (e.key === 'ArrowRight') { e.preventDefault(); snapTo(mod(f + 1, N)); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); snapTo(mod(f - 1, N)); }
+      else if (e.key === 'Enter') { e.preventDefault(); location.href = links[frontIndex(angle)].href; }
+    });
+
+    // --- hint: "Swipe" on touch screens; gone once the ring has been turned by hand ------
+    const word = root.querySelector<HTMLElement>('.cr__word');
+    if (touch && word?.dataset.touch) word.textContent = word.dataset.touch;
+    let turned = false;
+    try { turned = sessionStorage.getItem('ring-turned') === '1'; } catch {}
+    if (turned) root.classList.add('has-turned');
+    function markTurned() {
+      if (turned) return;
+      turned = true;
+      root.classList.add('has-turned');
+      try { sessionStorage.setItem('ring-turned', '1'); } catch {}
+    }
+
+    // --- lifecycle ---------------------------------------------------------------
+    layout();
+    addEventListener('resize', layout);
+    new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      if (inView) kick(); else setPlaying(-1);
+    }, { threshold: 0.05 }).observe(stage);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) setPlaying(-1); else kick(); });
+    if (mode === 'rest') root.classList.add('is-resting');
+    vel = mode === 'auto' ? AUTO : 0;
+    kick();
+  }
+</script>

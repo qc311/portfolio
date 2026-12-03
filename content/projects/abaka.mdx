@@ -1,0 +1,135 @@
+---
+title: "Abaka AI"
+order: 1
+year: 2026
+type: "Branding & Web Design"
+medium: "Web & Print"
+disciplines: ["Web", "Brand", "Graphic"]
+summary: "Brand system for an AI data company, from website to conference floor."
+role: "Design & Marketing Intern"
+tools: ["Claude Code", "Python", "HTML/CSS/JS", "Figma", "Illustrator"]
+timeline: "May–Aug 2026"
+cover: ../../assets/projects/abaka/cover.jpg
+coverAlt: "Leaderboards site homepage: the cursor bends an orange grid behind the headline, the benchmark sheet slides up, and hovering a model's bar opens a tooltip with its score and interval."
+coverVideo: /media/abaka/loop.mp4
+coverCaption: "Leaderboards site, homepage. Model scores are placeholder data."
+---
+{/* Sources: Lia's notes, weekly reports, files in raw/abaka/. Abaka is described only as "an AI data company".
+    Each image and each fact appears once on this page. The core Abaka identity (logo, orange,
+    Inter + JetBrains Mono) is not shown: it predates this work.
+*/}
+
+## Overview
+
+Abaka AI is an AI data company. Its audience is technical: researchers who judge a company by the rigor of its charts, and enterprise teams deciding whose data to trust. From May to August 2026 I was its only designer, working with the business-development and research teams across Abaka and two related research brands.
+
+The logo, Abaka orange and the Inter + JetBrains Mono pairing already existed. My job was to turn that identity into things people use and keep: a web product, a repeatable way to make research figures, conference print and merch, and event promotion, all at the pace of a one-person team.
+
+<Cells items={[
+  { label: 'Goal', text: 'Make a technical company look as precise as its data everywhere it shows up: web, papers, booths, events.' },
+  { label: 'My role', text: 'Sole designer: UX/UI, front-end build, visual systems, print and merch production.' },
+  { label: 'Conferences', text: 'CVPR, ACL, SIGGRAPH, ECCV, Ai4.' },
+  { label: 'Constraint', text: 'One designer, turnarounds in days, and an identity to extend rather than redraw.' },
+]} />
+
+## Leaderboards Site
+
+Abaka maintains a collection of open benchmarks but had nowhere to show how models perform on them. Most leaderboards are a single ranked bar chart, which hides that the top models are often within error of each other; for a data company, showing that uncertainty is a credibility signal. The goal was a site researchers would trust and buyers could read at a glance.
+
+I designed and built it end to end: information architecture, UI, visual system, motion and the HTML/CSS/JS front end. I prototyped in code on real benchmark data from the first iteration, so sorting, label lengths and column counts shaped the layout instead of being patched in later. The site covers 13 benchmarks across 5 domains and shipped for internal use.
+
+The cover video is the homepage: a cursor-reactive grid on the landing, a content sheet that slides over it, and benchmark cards grouped by domain, where hovering a bar opens the exact score and interval. Clicking a card opens that benchmark’s detail page, shown below. Three decisions shaped both views:
+
+<Principles items={[
+  { title: 'Show the uncertainty', text: 'I gave every score a 95% confidence-interval whisker and a ± value, so near-ties read as near-ties.' },
+  { title: 'Two levels of density', text: 'Cards show only the top three for scanning; each benchmark’s detail page holds the full ranking, sortable by score or name.' },
+  { title: 'Tokens before screens', text: 'I put color, type, radius and easing into one token layer, so I could test three visual directions on the same data and later hand the system over intact.' },
+]} />
+
+<Loop src="/media/abaka/detail.mp4" poster="projects/abaka/site-detail-poster.jpg" alt="KINA benchmark detail page: ranking bars grow, a row tooltip shows score, standard deviation and 95% interval, the ranking re-sorts A–Z and back, the composition bar is hovered" caption="Benchmark detail page: full ranking with interval whiskers, a tooltip with score, standard deviation and 95% CI, a sort toggle, and the dataset’s composition." />
+
+### Type & color
+
+I paired Plus Jakarta Sans for the interface with JetBrains Mono for every number. Tabular mono figures keep scores aligned in columns and make them read as measurements rather than marketing copy. The scale runs in seven steps, from the 84 px homepage headline to 9.5 px caps tags.
+
+For color I built one warm family around Abaka orange, which marks rank one, active states and the main call to action. Instead of unrelated category colors, the model bars use lighter tints from the same family, so a full ranking reads as one system. The site’s 13 bar tints are merged below into five families, with a background wash and the brown of the interval whiskers.
+
+<Glyphs font="Plus Jakarta Sans" weight={500} note="Interface and headings · SIL OFL" />
+
+<TypeScale items={[
+  { role: 'Display', font: 'Plus Jakarta Sans', weight: 600, size: 84, leading: 1.02, tracking: -3.5, sample: 'Actually wins.', use: 'Homepage headline' },
+  { role: 'Title', font: 'Plus Jakarta Sans', weight: 600, size: 46, leading: 1.04, tracking: -3.2, sample: 'CriticLeanBench', use: 'Benchmark page' },
+  { role: 'Card title', font: 'Plus Jakarta Sans', weight: 600, size: 18, leading: 1.2, tracking: -1.8, sample: 'FormalMATH', use: 'Benchmark cards' },
+  { role: 'Body', font: 'Plus Jakarta Sans', weight: 400, size: 15, leading: 1.55, sample: 'Formal mathematical reasoning — 5,560 Lean 4 problems.', use: 'Descriptions' },
+  { role: 'Stat', font: 'JetBrains Mono', weight: 500, size: 30, leading: 1, tracking: -2, sample: '12,480', use: 'Stat tiles' },
+  { role: 'Score', font: 'JetBrains Mono', weight: 500, size: 14, tracking: -2, sample: '71.1 ±1.08', use: 'Rankings' },
+  { role: 'Meta', font: 'JetBrains Mono', weight: 400, size: 9.5, tracking: 8, caps: true, sample: 'Industry partner', use: 'Tags, labels' },
+]} />
+
+<Swatches compact title="Color" items={[
+  { name: 'Abaka Orange', hex: '#FD5F32', role: 'Rank 1, active, CTA', weight: 2 },
+  { name: 'Coral', hex: '#FF7D53', role: 'Bars · hover' },
+  { name: 'Salmon', hex: '#FF9578', role: 'Bars' },
+  { name: 'Tangerine', hex: '#FFA04C', role: 'Bars' },
+  { name: 'Marigold', hex: '#FDB627', role: 'Bars' },
+  { name: 'Butter', hex: '#FFD56C', role: 'Bars' },
+  { name: 'Blush', hex: '#FFEDE5', role: 'Washes' },
+  { name: 'Umber', hex: '#77501E', role: 'Interval whiskers' },
+]} />
+
+So the system wouldn’t live only in my files, I wrote it up as a markdown spec, `SKILL.md`, covering layout, components, tokens, type and interaction, readable by developers and AI coding agents alike. The company adopted it for the design of its main website.
+
+## Agentic Workflow
+
+The research team’s papers need figures redrawn in the company’s blog style: a dark window frame, an orange glow, amber data. Redrawing by hand was slow, the results drifted from the template, and any change to a label or number would misrepresent the research.
+
+I reverse-engineered the template’s exact values from its SVG source (glow, bar gradients, window chrome, type) and packaged them as an agent skill. An AI agent can now restyle any chart to spec, while a checklist guarantees the content stays identical. I used it to produce 11 figures for two papers.
+
+<Process label="How the skill works">
+  <Step title="Inventory">The agent lists every label and number in the source. That list becomes the checklist.</Step>
+  <Step title="Classify">It identifies the figure type (bars, columns, table, line, pipeline, network); each has its own recipe.</Step>
+  <Step title="Map color">The source palette folds onto amber and grays. Any color swap is reported, never silent.</Step>
+  <Step title="Build">It draws the figure, wraps it in the window frame, centers it, and renders SVG plus a 2× PNG.</Step>
+  <Step title="Verify">The output is checked against the checklist before it’s handed back.</Step>
+</Process>
+
+<Grid row>
+  <Figure src="projects/abaka/chart-coverage.png" alt="Horizontal bar chart in the dark-window style: coverage across sixteen customer-service situations" />
+  <Figure src="projects/abaka/chart-results.png" alt="Results table in the dark-window style with the RL column highlighted" />
+</Grid>
+<Grid row caption="RetailServe tech-blog figures, restyled with the skill: coverage across 16 customer-service situations (horizontal bars), Base → SFT → RL results on τ²-bench retail (table), task share by difficulty tier (columns), and Pass^1 across the three training stages (line). Every label and value matches the source figure.">
+  <Figure src="projects/abaka/chart-difficulty.png" alt="Column chart in the dark-window style: share of tasks across five difficulty tiers" />
+  <Figure src="projects/abaka/chart-line.png" alt="Line chart in the dark-window style: four metrics from base model to SFT to RL" />
+</Grid>
+
+## Conference Collateral
+
+At the major AI conferences, Abaka’s booth competes with dozens of others for researchers’ attention. After CVPR I wrote up which giveaways people actually kept (conference-specific tees, durable totes, distinctive shapes) and planned the ACL kit around that list.
+
+### ACL brochure
+
+A handout researchers could take from the booth. I worked out the content with the business-development team and laid it out on one accordion-folded letter sheet with six panels. I built it in code (Python to SVG to PDF) with a small library of reusable chart components, kept it to a light theme, and replaced every pure black with a warm dark gray (`#2B2622`), QR code included.
+
+<Figure src="projects/abaka/brochure-outside.jpg" alt="Brochure outside: a publications panel, a call-to-action panel with QR code, and the cover with pixel-lettered ACL 2026" caption="Outside: first panel, call to action, cover." />
+<Figure src="projects/abaka/brochure-inside.jpg" alt="Brochure inside: three panels of headline, figures and diagrams" caption="Inside: each panel pairs one headline with key figures and a diagram." />
+
+### Merch
+
+For ACL in San Diego I designed a postage-stamp motif in pixel line art (sun, palm, waves) and printed it in a single ink per product: navy on the natural tee, orange on the black tote, with the logo on the reverse. For ECCV in Malmö I designed two sticker sheets that pair local references (the Øresund Bridge, a Dala horse, a cinnamon bun, a midsummer wreath) with computer-vision motifs (an eye, a camera aperture, detection brackets), each carrying the abaka.ai wordmark.
+
+<Grid row>
+  <Figure src="projects/abaka/merch-acl.jpg" alt="ACL 2026 merch: natural tee front with a small navy wordmark and back with the navy pixel stamp; black tote with the orange logo on one side and the orange stamp on the other" caption="ACL 2026, San Diego · tee and tote, front and back." />
+  <Figure src="projects/abaka/merch-eccv.jpg" alt="Two ECCV Malmö sticker sheets in clear sleeves: a bold blue-and-yellow set and a soft pastel riso set" caption="ECCV 2026, Malmö · two sticker sheets: bold outline (left), soft riso pastel (right)." />
+</Grid>
+
+### Luma posters
+
+Abaka hosts side events at each conference plus its own dinners and parties, all promoted through Luma, where a poster is first seen as a small square in a feed. Rather than one fixed template, I gave each event its own concept drawn from the venue or occasion, and kept one rule constant: event name first, then date and place, legible at feed size.
+
+<Grid cols={5}>
+  <Figure src="projects/abaka/poster-arcade-night.jpg" alt="Arcade Night poster: neon line-art arcade cabinet" caption="Arcade Night · office party" />
+  <Figure src="projects/abaka/poster-data-and-drinks.jpg" alt="Data & Drinks poster: navy pixel lettering and a stamp border" caption="Data & Drinks · ACL side event" />
+  <Figure src="projects/abaka/poster-beyond-the-data-wall.jpg" alt="Beyond the Data Wall poster: heavy black type over an orange blur" caption="Beyond the Data Wall · 2077AI happy hour" />
+  <Figure src="projects/abaka/poster-cocktail-night.jpg" alt="Cocktail Night poster for SIGGRAPH 2026: tiki illustration in pink, purple and cream" caption="Cocktail Night · SIGGRAPH side event" />
+  <Figure src="projects/abaka/poster-private-dinner.jpg" alt="Private Dinner poster: hand-drawn table with wine and pasta" caption="Private Dinner · monthly" />
+</Grid>

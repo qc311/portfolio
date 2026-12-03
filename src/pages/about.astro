@@ -1,0 +1,89 @@
+---
+// About = portrait + intro + contact, then the CV as a clean table (no PDF).
+// Intro text: write it in content/about.md (below the --- lines).
+// CV content: content/cv.json.
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { Content, frontmatter, rawContent } from '../../content/about.md';
+import { getAsset } from '../lib/images';
+import site from '../../content/site.json';
+import cv from '../../content/cv.json';
+import '../styles/about.css';
+
+let portrait;
+try { portrait = getAsset('about/portrait.jpg'); } catch { portrait = undefined; }
+const hasIntro = rawContent().trim().length > 0;
+---
+<Base title="About" description={site.description}>
+  <section class="wrap about">
+    <h1 class="visually-hidden">About {site.name}</h1>
+
+    <section class="cols about__top" aria-labelledby="ab-about">
+      <figure class="about__portrait" data-reveal>
+        {portrait ? (
+          <Image src={portrait} alt={frontmatter.portraitAlt} widths={[400, 700, 1000]} sizes="(min-width: 900px) 22vw, 60vw" loading="eager" />
+        ) : (
+          <div class="about__ph"><span>Placeholder · Portrait, 4:5</span></div>
+        )}
+      </figure>
+      <div class="about__intro" data-reveal style="--reveal-delay: 120ms">
+        <h2 id="ab-about" class="ab-head">About</h2>
+        {hasIntro ? <div class="about__text voice"><Content /></div> : <p class="about__pending">Placeholder · Personal intro</p>}
+        <div class="about__contact">
+          <h2 id="ab-contact" class="ab-head">Get in touch</h2>
+          <ul role="list" class="about__icons">
+            {site.links.filter((l) => l.href).map((l) => (
+              <li>
+                <a class="about__icon" href={l.href} aria-label={`${l.label} — ${site.name}`} title={l.label}
+                  {...(l.href.startsWith('http') ? { target: '_blank', rel: 'me noopener' } : {})}>
+                  {/* outline icons, Feather (MIT) */}
+                  {l.label === 'Email' ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  ) : l.label === 'LinkedIn' ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+                  ) : (
+                    <span class="about__icon-text">{l.label}</span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="ab-cv" aria-label="CV">
+    <div class="cv">
+      {cv.sections.map((sec) => (
+        <section class="cols cv__sec">
+          <h2 class="cv__label ab-head">{sec.label}</h2>
+          <ul role="list" class="cv__rows">
+            {sec.entries.map((e: any) => (
+              <li class="cv__row">
+                <span class="cv__org">
+                  {e.project ? <a class="link" href={`/work/${e.project}/`}>{e.org}</a> : e.org}
+                </span>
+                <span class="cv__role">{e.title}</span>
+                <span class="cv__years">{e.years}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <section class="cols cv__sec">
+        <h2 class="cv__label ab-head">Skills</h2>
+        <ul role="list" class="cv__rows">
+          {cv.skills.map((s) => (
+            <li class="cv__row cv__row--skill">
+              <span class="cv__org">{s.label}</span>
+              <span class="cv__role">{s.items}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+    </section>
+  </section>
+</Base>
+

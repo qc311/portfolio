@@ -1,0 +1,23 @@
+---
+title: "Untitled (After Myron Krueger)"
+order: 1
+year: 2026
+type: "Interactive Media"
+tools: ["TouchDesigner", "MediaPipe"]
+cover: ../../assets/experiments/after-krueger/cover.jpg
+coverAlt: "Live webcam image reduced to red and black; a pale green line stretches between two raised index fingers and follows them as they move."
+coverVideo: /media/after-krueger/loop.mp4
+---
+{/* Sources: Lia's creation notes (20 Nov 2026), her screen recording, and the Videoplace clip she supplied.
+    The original work is cited in the first paragraph and in the reference caption. */}
+
+In Myron Krueger’s *Videoplace*, developed through the 1970s and 80s, visitors saw their own silhouettes projected into a scene that responded to their bodies, with no goggles, gloves or controllers. In one of its interactions, a line stretches between the visitor’s two index fingers and a small figure stands and jumps on it. I rebuilt that interaction in TouchDesigner to see how much of it a webcam and an off-the-shelf hand-tracking model can reproduce decades later.
+
+<Grid row>
+  <Loop src="/media/after-krueger/videoplace.mp4" ratio="4 / 3" alt="Archival Videoplace footage: pink hands on a dark ground hold a line between their index fingers while a small outlined figure stands and jumps on it." caption="Reference: Myron Krueger, Videoplace. Archival footage." />
+  <Loop src="/media/after-krueger/recording.mp4" poster="experiments/after-krueger/recording-poster.jpg" ratio="1600 / 1270" alt="Screen recording in TouchDesigner: a red and black webcam image with a green line drawn between two fingertips, and the node network along the bottom." caption="My version running in TouchDesigner, with the node network along the bottom." />
+</Grid>
+
+MediaPipe tracks both index fingertips in a live webcam feed, and TouchDesigner draws a line between them in real time. Raw landmark positions jitter from frame to frame, so I routed the fingertip coordinates through CHOP filters to smooth them; the line now follows the hands steadily instead of shivering. For the image, I converted the feed to monochrome, tuned its levels and remapped its colors to push it toward a red foreground on a dark background.
+
+The threshold separates foreground from background, but it doesn’t yet isolate the hands as clean, solid shapes the way Krueger’s silhouettes do, and the small jumping figure isn’t built yet. Those are the next two steps.

@@ -1,0 +1,50 @@
+---
+// Feature row: short headline + one line of text beside a visual (image or looping video).
+// Text sits in the label columns (1–3), the visual in 4–12; `reverse` flips the sides.
+// Stacks (text first) on phones.
+//   <Feature title="Ambient until you touch it" text="…" video="/media/abaka/hero.mp4" alt="…" />
+//   <Feature title="…" text="…" src="projects/abaka/card.jpg" alt="…" reverse />
+// Styles: src/styles/blocks.css
+import { Image, getImage } from 'astro:assets';
+import { getAsset } from '../../lib/images';
+
+interface Props {
+  title: string;
+  text?: string;          // or put the line in the slot
+  src?: string;           // image under assets/
+  video?: string;         // looping mp4 under public/
+  poster?: string;        // still under assets/ for the video
+  alt?: string;
+  ratio?: string;         // force a crop, e.g. "16 / 10"
+  caption?: string;
+  reverse?: boolean;
+  contain?: boolean;      // show the whole image on the tile color instead of cropping
+  placeholder?: string;
+}
+const { title, text, src, video, poster, alt = '', ratio, caption, reverse = false, contain = false, placeholder } = Astro.props;
+const img = src ? getAsset(src) : undefined;
+const posterSrc = video && poster ? (await getImage({ src: getAsset(poster), width: 1600, format: 'webp' })).src : undefined;
+const empty = !img && !video;
+---
+<div class:list={['feature', 'span-wide', { 'feature--reverse': reverse }]}>
+  <div class="feature__text">
+    <p class="feature__title">{title}</p>
+    {text && <p class="feature__line">{text}</p>}
+    <slot />
+  </div>
+  <figure class="feature__visual">
+    <div
+      class:list={['feature__media', { 'feature__media--contain': contain, 'feature__media--ph': empty }]}
+      style={ratio || empty ? `aspect-ratio:${ratio ?? '16 / 10'}` : undefined}
+    >
+      {video ? (
+        <video src={video} poster={posterSrc} muted loop playsinline preload="metadata" data-autoplay aria-label={alt || title}></video>
+      ) : img ? (
+        <Image src={img} alt={alt} widths={[640, 1024, 1600, 2200]} sizes="(min-width: 900px) 70vw, 100vw" />
+      ) : (
+        <span>Placeholder · {placeholder ?? title}</span>
+      )}
+    </div>
+    {caption && <figcaption class="caption">{caption}</figcaption>}
+  </figure>
+</div>

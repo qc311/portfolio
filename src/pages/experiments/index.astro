@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import WorkCard from '../../components/WorkCard.astro';
+import { getExperiments, hasBody } from '../../lib/content';
+
+const items = await getExperiments();
+---
+<Base title="Experiments" description="Smaller pieces — sketches, films, tools and side projects by Lia Chen.">
+  <section class="wrap xp">
+    <header class="xp__head">
+      <h1 class="xp__h pixel-title" data-reveal>Experiments</h1>
+    </header>
+    <div class="xp__grid">
+      {items.map((x) => (
+        <WorkCard
+          href={hasBody(x.body) ? `/experiments/${x.id}/` : undefined}
+          title={x.data.title}
+          meta={[x.data.year, x.data.type, x.data.tools.join(', ')]}
+          cover={x.data.cover}
+          coverAlt={x.data.coverAlt}
+          coverVideo={x.data.coverVideo}
+          size="sm"
+        />
+      ))}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .xp { padding-top: clamp(3rem, 2rem + 5vw, 7rem); }
+  .xp__head { text-align: center; margin-bottom: clamp(3rem, 2rem + 4vw, 6rem); }
+  .xp__h {
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.75rem);
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+  /* 3-up grid: middle and right cards arrive a beat later */
+  .xp__grid > :global(:nth-child(3n+2)) { --reveal-delay: 100ms; }
+  .xp__grid > :global(:nth-child(3n)) { --reveal-delay: 200ms; }
+  .xp__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(2.5rem, 2rem + 2vw, 4rem) var(--gutter);
+  }
+  @media (max-width: 1000px) { .xp__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .xp__grid { grid-template-columns: 1fr; } }
+</style>

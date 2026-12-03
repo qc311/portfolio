@@ -1,0 +1,18 @@
+{
+  "name": "Lia Chen",
+  "role": "Designer",
+  "description": "Lia Chen is a designer building brand systems, interactive prototypes, and agentic workflows that make complex systems legible.",
+  "greeting": "Hi, I’m Lia.",
+  "hero": "A *designer* building **brand systems**, **interactive prototypes**, and **agentic workflows** that make complex systems legible.",
+  "email": "chenqianan311@gmail.com",
+  "links": [
+    {
+      "label": "Email",
+      "href": "mailto:chenqianan311@gmail.com"
+    },
+    {
+      "label": "LinkedIn",
+      "href": "https://www.linkedin.com/in/lia-chen-2885961b8"
+    }
+  ]
+}

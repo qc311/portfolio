@@ -1,0 +1,136 @@
+---
+// Small-multiple radar charts with a shared key and "sort by" chips.
+//   <Radars axes={[{ name: 'Duration', note: 'activation window' }, …]}
+//           items={[{ name: 'The Piper Club', tag: 'Radical disco', values: [5, 2, 2, 3, 3, 3] }, …]}
+//           max={5} caption="…" />
+// Values follow the order of `axes`; the first axis points up and the rest go clockwise.
+// The key (left on desktop, top on phones) carries the axis names and every case's outline;
+// hovering or focusing a card lights its shape up in the key. Chips re-sort the cards by one metric
+// and mark that spoke and value on every card. Styles: src/styles/blocks.css (Radars)
+interface Axis { name: string; note?: string }
+interface Item { name: string; tag?: string; values: number[] }
+interface Props { axes: Axis[]; items: Item[]; max?: number; caption?: string; span?: 'inset' | 'wide' }
+const { axes, items, max = 5, caption, span = 'wide' } = Astro.props;
+
+const n = axes.length;
+const ang = (i: number) => Math.PI / 2 - (i * 2 * Math.PI) / n; // first axis up, clockwise
+const pt = (c: number, r: number, i: number) => [c + r * Math.cos(ang(i)), c - r * Math.sin(ang(i))];
+const fmt = (p: number[]) => p.map((v) => v.toFixed(1)).join(',');
+const poly = (c: number, R: number, vals: number[]) => vals.map((v, i) => fmt(pt(c, (v / max) * R, i))).join(' ');
+const ring = (c: number, r: number) => Array.from({ length: n }, (_, i) => fmt(pt(c, r, i))).join(' ');
+
+// card chart geometry
+const C = 100, R = 90;
+// key chart geometry (room for labels)
+const KC = 160, KR = 108;
+const anchor = (i: number) => {
+  const x = Math.cos(ang(i));
+  return Math.abs(x) < 0.2 ? 'middle' : x > 0 ? 'start' : 'end';
+};
+const keySpokes = axes.map((_, i) => pt(KC, KR, i));
+const keyLabels = axes.map((a, i) => {
+  const [x, y] = pt(KC, KR + 12, i);
+  const sn = Math.sin(ang(i));
+  return { x, y: y + (sn > 0.5 ? -2 : sn < -0.5 ? 12 : 4), anchor: anchor(i), name: a.name };
+});
+const cardSpokes = axes.map((_, i) => pt(C, R, i));
+const cardDots = items.map((it) => it.values.map((v, i) => pt(C, (v / max) * R, i)));
+const rings = Array.from({ length: max }, (_, r) => r + 1);
+const labels = items.map((it) => it.name + ': ' + axes.map((a, i) => a.name + ' ' + it.values[i]).join(', '));
+const uid = `rd${Math.random().toString(36).slice(2, 8)}`;
+---
+<figure class:list={['radars', `span-${span}`]} id={uid} data-axes={JSON.stringify(axes)}>
+  <div class="radars__bar" role="group" aria-label="Sort the cases">
+    <span class="radars__label">Sort by</span>
+    <div class="radars__chips">
+      <button type="button" class="radars__chip is-on" data-k="-1" aria-pressed="true">Booklet order</button>
+      {axes.map((a, i) => <button type="button" class="radars__chip" data-k={i} aria-pressed="false">{a.name}</button>)}
+    </div>
+  </div>
+  <p class="radars__note" aria-live="polite" data-default=""></p>
+
+  <div class="radars__body">
+    <div class="radars__key" aria-hidden="true">
+      <svg viewBox={`0 0 ${KC * 2} ${KC * 2}`}>
+        {rings.map((r) => <polygon class="rk-ring" points={ring(KC, (KR * r) / max)} />)}
+        {keySpokes.map((p, i) => <line class="rk-spoke" data-k={i} x1={KC} y1={KC} x2={p[0]} y2={p[1]} />)}
+        {items.map((it, j) => <polygon class="rk-shape" data-j={j} points={poly(KC, KR, it.values)} />)}
+        {keyLabels.map((l, i) => <text class="rk-label" data-k={i} x={l.x} y={l.y} text-anchor={l.anchor}>{l.name}</text>)}
+      </svg>
+      <p class="radars__keycap">Key: all nine outlines. Hover a case to pick it out.</p>
+    </div>
+
+    <ol class="radars__grid" role="list">
+      {items.map((it, j) => (
+        <li class="radars__card" data-j={j} data-o={j} data-v={it.values.join(',')} tabindex="0"
+            aria-label={labels[j]}>
+          <svg viewBox={`0 0 ${C * 2} ${C * 2}`} aria-hidden="true">
+            {rings.map((r) => <polygon class="rc-ring" points={ring(C, (R * r) / max)} />)}
+            {cardSpokes.map((p, i) => <line class="rc-spoke" data-k={i} x1={C} y1={C} x2={p[0]} y2={p[1]} />)}
+            <polygon class="rc-shape" points={poly(C, R, it.values)} />
+            {cardDots[j].map((p, i) => <circle class="rc-dot" data-k={i} cx={p[0]} cy={p[1]} r="4" />)}
+          </svg>
+          <div class="radars__meta">
+            <p class="radars__name">{it.name}</p>
+            {it.tag && <p class="radars__tag">{it.tag}</p>}
+          </div>
+          <span class="radars__val" aria-hidden="true"></span>
+        </li>
+      ))}
+    </ol>
+  </div>
+  {caption && <figcaption class="caption">{caption}</figcaption>}
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.radars').forEach((fig) => {
+    const axes = JSON.parse(fig.dataset.axes || '[]') as { name: string; note?: string }[];
+    const grid = fig.querySelector<HTMLElement>('.radars__grid')!;
+    const cards = [...grid.querySelectorAll<HTMLElement>('.radars__card')];
+    const chips = [...fig.querySelectorAll<HTMLButtonElement>('.radars__chip')];
+    const note = fig.querySelector<HTMLElement>('.radars__note')!;
+    const shapes = [...fig.querySelectorAll<SVGElement>('.rk-shape')];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const sortBy = (k: number) => {
+      const first = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+      const sorted = [...cards].sort((a, b) => {
+        if (k < 0) return +a.dataset.o! - +b.dataset.o!;
+        const d = +b.dataset.v!.split(',')[k] - +a.dataset.v!.split(',')[k];
+        return d || +a.dataset.o! - +b.dataset.o!;
+      });
+      sorted.forEach((c) => grid.appendChild(c));
+      fig.dataset.k = String(k);
+      fig.querySelectorAll('[data-k].is-k').forEach((el) => el.classList.remove('is-k'));
+      if (k >= 0) fig.querySelectorAll(`svg [data-k="${k}"]`).forEach((el) => el.classList.add('is-k'));
+      cards.forEach((c) => {
+        const v = c.querySelector<HTMLElement>('.radars__val')!;
+        v.textContent = k >= 0 ? c.dataset.v!.split(',')[k] : '';
+      });
+      chips.forEach((ch) => { const on = +ch.dataset.k! === k; ch.classList.toggle('is-on', on); ch.setAttribute('aria-pressed', String(on)); });
+      note.textContent = k >= 0
+        ? `${axes[k].name}${axes[k].note ? `: ${axes[k].note}` : ''}. Highest first.`
+        : note.dataset.default || '';
+      if (reduce) return;
+      cards.forEach((c) => {
+        const a = first.get(c)!, b = c.getBoundingClientRect();
+        const dx = a.left - b.left, dy = a.top - b.top;
+        if (!dx && !dy) return;
+        c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+      });
+    };
+    chips.forEach((ch) => ch.addEventListener('click', () => sortBy(+ch.dataset.k!)));
+
+    const pick = (j: number | null) => {
+      shapes.forEach((s) => s.classList.toggle('is-on', j !== null && +s.dataset.j! === j));
+      fig.classList.toggle('has-pick', j !== null);
+    };
+    cards.forEach((c) => {
+      const j = +c.dataset.j!;
+      c.addEventListener('mouseenter', () => pick(j));
+      c.addEventListener('focus', () => pick(j));
+      c.addEventListener('mouseleave', () => pick(null));
+      c.addEventListener('blur', () => pick(null));
+    });
+  });
+</script>

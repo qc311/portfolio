@@ -1,0 +1,8 @@
+/* Site footer — one quiet copyright line at the end of every page. */
+.site-footer { padding-block: var(--s-6) var(--s-6); }
+.site-footer__copy {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+}

@@ -1,0 +1,57 @@
+---
+// Live embed of a page hosted on this site (e.g. a p5.js sketch in public/sketches/<slug>/).
+// Lazy-loaded; rounded like every other body media. Styles: src/styles/blocks.css
+//   <Embed src="/sketches/after-provencher/index.html" title="…" ratio="1 / 1" caption="…" />
+// allow = iframe permissions, e.g. allow="camera" for a demo that can use the visitor's webcam
+// Interactive demos (all optional; used on Contra-Saliency):
+//   live      → "Live demo" bar above the frame with an "Open full screen" link
+//   steps     → numbered how-to in that bar, e.g. steps={['Start', 'Capture all four filters', 'Print your strip']}
+//   hint      → one plain sentence in the bar instead of steps
+//   start     → a play-style button over the frame ("Start the booth"); the frame stays dimmed until pressed
+//   startNote → small line under the start button
+//   startClick→ selector clicked inside the demo when the visitor presses start (same-origin pages only), e.g. "#begin"
+interface Props {
+  src: string; title: string; ratio?: string; mobileRatio?: string; caption?: string;
+  span?: 'text' | 'inset' | 'wide' | 'full'; allow?: string;
+  live?: boolean; hint?: string; steps?: string[]; start?: string; startNote?: string; startClick?: string;
+}
+const { src, title, ratio = '16 / 9', mobileRatio, caption, span = 'text', allow, live = false, hint, steps, start, startNote, startClick } = Astro.props;
+---
+<figure class:list={['embed', `span-${span}`, { 'embed--live': live, 'embed--gate': start }]}>
+  {live && (
+    <div class="embed__bar">
+      <span class="embed__pill"><i aria-hidden="true"></i>Live demo</span>
+      {steps?.length ? (
+        <ol class="embed__steps">{steps.map((s, i) => <li><span class="embed__n">{i + 1}</span>{s}</li>)}</ol>
+      ) : hint && <span class="embed__hint">{hint}</span>}
+      <a class="embed__open link" href={src} target="_blank" rel="noopener">Open full screen ↗</a>
+    </div>
+  )}
+  <div class="embed__frame" style={`aspect-ratio:${ratio}${mobileRatio ? `;--mr:${mobileRatio}` : ''}`} data-mr={mobileRatio ? '' : undefined}>
+    <iframe src={src} title={title} loading="lazy" allow={allow}></iframe>
+    {start && (
+      <button class="embed__start" type="button" data-click={startClick}>
+        <span class="embed__play" aria-hidden="true"></span>
+        <span class="embed__start-t">{start}</span>
+        {startNote && <span class="embed__start-s">{startNote}</span>}
+      </button>
+    )}
+  </div>
+  {caption && <figcaption class="caption">{caption}</figcaption>}
+</figure>
+
+<script>
+  // Start gate: lift the overlay, hand focus to the demo, and press its own first button.
+  document.querySelectorAll<HTMLButtonElement>('.embed__start').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const frame = btn.closest('.embed__frame');
+      const iframe = frame?.querySelector('iframe');
+      frame?.classList.add('is-started');
+      try {
+        const sel = btn.dataset.click;
+        if (sel) (iframe?.contentDocument?.querySelector(sel) as HTMLElement | null)?.click();
+      } catch { /* cross-origin page: just reveal it */ }
+      iframe?.focus();
+    });
+  });
+</script>

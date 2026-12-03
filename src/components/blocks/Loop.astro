@@ -1,0 +1,34 @@
+---
+// Short looping video: muted, autoplay, loop, playsinline, rounded corners.
+// Plays only while on screen and stays still under prefers-reduced-motion
+// (handled by the video[data-autoplay] observer in Base.astro).
+// For long hosted videos use <Video> instead.
+//   <Loop src="/media/abaka/hero.mp4" alt="Kinetic grid reacting to the cursor" caption="…" />
+//   src  = path under public/ ;  poster = optional still under assets/ (e.g. "projects/abaka/hero.jpg")
+// Styles: src/styles/blocks.css
+import { getImage } from 'astro:assets';
+import { getAsset } from '../../lib/images';
+
+interface Props {
+  src?: string;
+  alt: string;
+  poster?: string;
+  caption?: string;
+  ratio?: string;        // e.g. "16 / 10"; default: the video's own shape
+  span?: 'text' | 'wide' | 'full';
+}
+const { src, alt, poster, caption, ratio, span = 'wide' } = Astro.props;
+const [gw, gh] = (ratio ?? '').split('/').map((s) => parseFloat(s));
+const grow = gw && gh ? (gw / gh).toFixed(4) : undefined;
+const posterSrc = poster ? (await getImage({ src: getAsset(poster), width: 1600, format: 'webp' })).src : undefined;
+---
+<figure class:list={['loop', `span-${span}`]} style={grow ? `--grow:${grow}` : undefined}>
+  <div class:list={['loop__media', { 'loop__media--ph': !src }]} style={ratio || !src ? `aspect-ratio:${ratio ?? '16 / 10'}` : undefined}>
+    {src ? (
+      <video src={src} poster={posterSrc} muted loop playsinline preload="metadata" data-autoplay aria-label={alt}></video>
+    ) : (
+      <span>Placeholder · Loop — {alt}</span>
+    )}
+  </div>
+  {caption && <figcaption class="caption">{caption}</figcaption>}
+</figure>

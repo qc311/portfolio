@@ -1,0 +1,23 @@
+---
+// Pull quote / key insight. Sits in the reading column with its label hanging in the margin.
+//   <PullQuote label="The move">A theremin changes what you hear…</PullQuote>
+interface Props { label?: string; cite?: string }
+const { label = 'Key insight', cite } = Astro.props;
+---
+<p class="label hang pq-label">{label}</p>
+<blockquote class="pq span-text">
+  <div class="pq__text"><slot /></div>
+  {cite && <footer class="caption">— {cite}</footer>}
+</blockquote>
+
+<style>
+  .pq__text {
+    font-family: var(--f-serif);
+    font-size: var(--t-lede);
+    line-height: 1.22;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .pq__text :global(p) { margin: 0; max-width: none; font-size: inherit; }
+  .pq footer { margin-top: var(--s-3); }
+</style>

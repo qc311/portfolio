@@ -1,0 +1,33 @@
+---
+// Soft gray "key info" card under the cover on every detail page:
+// ROLE | TEAM | TIMELINE | TYPE | TOOLS (projects) or TYPE | YEAR | TOOLS (experiments).
+// Tools render as chips and take the widest column. Styles: src/styles/detail.css.
+interface Fact { label: string; value?: string; chips?: string[] }
+interface Props { items: Fact[]; jumps?: { label: string; href: string }[] }
+const { jumps } = Astro.props;
+const items = Astro.props.items.filter((f) => f.value || f.chips?.length);
+const plain = items.filter((f) => !f.chips).length;
+const chipCols = items.length - plain;
+---
+<dl class="facts" style={`--facts-plain: ${plain}; --facts-chips: ${Math.max(chipCols, 1)}`}>
+  {items.map((f) => (
+    <div class:list={['facts__item', { 'facts__item--chips': f.chips }]}>
+      <dt class="label">{f.label}</dt>
+      <dd>
+        {f.chips ? (
+          <ul class="chips" role="list">{f.chips.map((c) => <li class="chip">{c}</li>)}</ul>
+        ) : f.value}
+      </dd>
+    </div>
+  ))}
+  {jumps?.length && (
+    <div class="facts__item facts__item--jumps">
+      <dt class="label">Jump to</dt>
+      <dd>
+        <nav class="jumps" aria-label="Sections on this page">
+          {jumps.map((j) => <a class="link" href={j.href}>{j.label}</a>)}
+        </nav>
+      </dd>
+    </div>
+  )}
+</dl>

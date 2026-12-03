@@ -1,0 +1,24 @@
+---
+// 2-up / 3-up image grid. Children: <Figure /> blocks.
+//   <Grid cols={3}> <Figure …/> <Figure …/> <Figure …/> </Grid>
+// <Grid row> = one row; each image's width follows its aspect ratio so all heights match (stacks on phones).
+interface Props { cols?: 2 | 3 | 5; row?: boolean; span?: 'text' | 'inset' | 'wide' | 'full'; caption?: string }
+const { cols = 2, row = false, span = 'wide', caption } = Astro.props;
+---
+<div class:list={['grid-block', `span-${span}`]}>
+  <div class:list={['grid-block__items', row ? 'row' : `cols-${cols}`]}><slot /></div>
+  {caption && <p class="caption">{caption}</p>}
+</div>
+
+<style>
+  .grid-block__items { display: grid; gap: var(--gutter); }
+  .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-block__items > :global(*) { grid-column: auto !important; margin: 0 !important; }
+  @media (max-width: 700px) {
+    .cols-2, .cols-3 { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 701px) and (max-width: 1000px) {
+    .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

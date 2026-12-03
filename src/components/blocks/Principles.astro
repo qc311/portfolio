@@ -1,0 +1,18 @@
+---
+// Numbered design principles as soft gray cards (same card as Cells): gray serif number, title in sans, text in serif.
+//   <Principles items={[{ title: 'Instrument, not magazine', text: 'The page reads like a readout.' }]} />
+// Styles: src/styles/blocks.css
+interface Props { items: { title: string; text: string }[] }
+const { items } = Astro.props;
+---
+<ol class="principles span-text" role="list" style={`--n:${Math.min(items.length, 3)}`}>
+  {items.map((p, i) => (
+    <li class="principle">
+      <span class="principle__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+      <div>
+        <p class="principle__title">{p.title}</p>
+        <p class="principle__text">{p.text}</p>
+      </div>
+    </li>
+  ))}
+</ol>

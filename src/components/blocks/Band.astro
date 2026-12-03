@@ -1,0 +1,25 @@
+---
+// Full-bleed band for a section that should stand apart from the rest of a case study
+// (e.g. the app section of the Weft page). Children sit on the same 12-column grid as the page
+// (it is a nested .prose), and the color tokens flip to dark inside it, so every block restyles itself.
+//   <Band label="App" kicker="Led by me · UI/UX design" title="The App" lede="…" tone="#120D0B"> …mdx… </Band>
+// label  → the numbered section label in the margin (like ## App)
+// title  → large pink section title;  kicker → caps line above it;  lede → one serif sentence below
+// Styles: src/styles/blocks.css (Band)
+// light  → keep the page's dark ink and use `tone` as a pale ground (e.g. Eco-GPT on Cloud Signatures)
+interface Props { label?: string; id?: string; kicker?: string; title?: string; lede?: string; tone?: string; light?: boolean }
+const { label, id, kicker, title, lede, tone = '#120D0B', light = false } = Astro.props;
+---
+<section class:list={['band', { 'band--light': light }]} style={`--band:${tone}`} id={id}>
+  <div class="prose band__in">
+    {label && <h2>{label}</h2>}
+    {(kicker || title || lede) && (
+      <header class="band__head">
+        {kicker && <p class="band__kicker">{kicker}</p>}
+        {title && <p class="band__title">{title}</p>}
+        {lede && <p class="band__lede">{lede}</p>}
+      </header>
+    )}
+    <slot />
+  </div>
+</section>

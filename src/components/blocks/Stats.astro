@@ -1,0 +1,17 @@
+---
+// Key-figure cards: a small gray label over one big serif number (after yutongwang.net).
+//   <Stats items={[{ value: '13', label: 'Benchmarks' }, { value: '5', label: 'Domains', note: 'optional line' }]} />
+// Use only for real, countable facts — and don't repeat the number in the text around it.
+// 2–4 cards in a row; 2 per row on phones. Styles: src/styles/blocks.css
+interface Props { items: { value: string; label: string; note?: string }[] }
+const { items } = Astro.props;
+---
+<dl class="stats" style={`--n:${Math.min(items.length, 4)}`}>
+  {items.map((s) => (
+    <div class="stat">
+      <dt class="stat__label">{s.label}</dt>
+      <dd class="stat__value">{s.value}</dd>
+      {s.note && <dd class="stat__note">{s.note}</dd>}
+    </div>
+  ))}
+</dl>

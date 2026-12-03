@@ -1,0 +1,10 @@
+---
+// "2026 | Branding & Web Design | Web & Print"
+// The pipes are drawn in CSS so a field that wraps to a new line never starts with "|".
+interface Props { items: (string | number | undefined)[]; class?: string }
+const { items, class: cls } = Astro.props;
+const parts = items.filter((x) => x !== undefined && x !== '').map(String);
+---
+<p class:list={['meta', 'meta--fields', cls]}>
+  <span class="meta__in">{parts.map((p) => <span class="meta__item">{p}</span>)}</span>
+</p>

@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Not found" noindex>
+  <section class="wrap nf">
+    <p class="label">404</p>
+    <h1 class="work-title nf__h">Nothing filed under this address.</h1>
+    <p class="nf__p"><a class="link" href="/">Back to Selected Works →</a></p>
+  </section>
+</Base>
+<style>
+  .nf { padding-block: clamp(5rem, 3rem + 10vw, 12rem); display: grid; gap: var(--s-5); }
+  .nf__h { font-size: var(--t-display); max-width: 14em; }
+  .nf__p { font-size: var(--t-ui); }
+</style>

@@ -1,0 +1,130 @@
+---
+title: "Cloud Signatures"
+order: 4
+year: 2025
+type: "AI Prototype & Research"
+medium: "Web"
+disciplines: ["AI Prototype", "UI/UX", "Research"]
+summary: "A chatbot that shows the electricity, water and carbon behind every answer."
+role: "Designer & Researcher"
+tools: ["Figma Sites", "OpenAI API", "Python"]
+team: ["Bruce Xie", "Rongying Lin"]
+timeline: "Sep–Dec 2025"
+cover: ../../assets/projects/cloud-signatures/cover.jpg
+coverAlt: "Looping animation: a pixel-art isometric data center pulls apart into an exploded view and back together: server racks outlined in pink, storage in green, cooling units in yellow, power rooms in blue and network equipment in magenta, with a lake and pine forest that supplies the cooling water."
+coverVideo: /media/cloud-signatures/loop.mp4
+coverCaption: "One facility, five systems: servers, storage, cooling, power and network."
+---
+{/* Sources: the final review deck (Slides final.pdf), the earlier deck (Slides 1.pdf), the project essay,
+    an old project description (rewritten here), the Eco-GPT screen recording and the website scroll-through.
+    Team of three, all work shared: "we" throughout, no "I".
+    Order of emphasis (Lia, Dec 2026): 1. Eco-GPT as an AI prototype, 2. the research website as an intellectual
+    project, 3. the exhibition, kept short.
+    Cover (Dec 2026): public/media/cloud-signatures/loop.mp4, an 8 s loop of the website's isometric facility drawing
+    pulling apart into labeled zones (cooling, network, power, storage, servers, water source) on #E8EBED (cool fog gray);
+    cover.jpg is its first frame. Source and render notes: raw/cloud-signatures-cover/. The Structure figure keeps
+    the original dark cover.png.
+    Eco-GPT demo: public/prototypes/eco-gpt/, rebuilt Dec 2026 as an offline page. Replies to the suggested prompts
+    are pre-written; the meter is computed live with the ranges shown in its "How we estimate" panel, so its numbers
+    differ slightly from the original recording. The recording (public/media/cloud-signatures/eco-gpt-recording.mp4)
+    is the original coded prototype.
+    Website figures are screenshots taken from the review deck. Press photos, Google's data-center photos and
+    interviewee headshots from the decks are left out on purpose (not ours to republish). */}
+
+## Overview
+
+Every AI answer is made somewhere. Cloud Signatures follows it there: to hyperscale data centers, and to the towns that supply their water, power and land. The three of us made two things that depend on each other. Eco-GPT is a working chat assistant with a footprint meter under every reply. A research website behind it explains what the meter counts, why its numbers are ranges, and who carries the cost.
+
+<Cells items={[
+  { label: 'Course', text: 'VIS 2484, Harvard Graduate School of Design.' },
+  { label: 'We made', text: 'Eco-GPT, a coded chat prototype. A research website. An exhibition.' },
+  { label: 'Evidence', text: 'Four expert interviews, permits, utility minutes, press and community testimony.' },
+]} />
+
+<PullQuote label="Research question">How do data centers pass their environmental and civic costs to the communities around them, and how can those costs be made legible enough to govern?</PullQuote>
+
+<Band id="eco-gpt" label="Eco-GPT" kicker="AI prototype · built on the OpenAI API" title="Eco-GPT" lede="An assistant that answers like any other, then shows what the answer cost." tone="#F3F1EA" light>
+
+Chat interfaces are designed to feel weightless: a cursor, an instant reply, no trace of the building that produced it. Eco-GPT keeps the familiar chat and adds one line. Under each reply, a meter estimates the electricity, cooling water and carbon it took to write. A running total for the conversation sits in the header.
+
+The meter only makes sense in use. Ask it something short, then something long, and watch the numbers move.
+
+<Embed span="wide" live steps={['Type a question', 'Hover or tap the meter', 'Ask a longer one']} start="Try Eco-GPT" startNote="Live · runs in your browser · type anything, or start with one of our prompts" startClick="#begin" src="/prototypes/eco-gpt/index.html" title="Eco-GPT, interactive demo" ratio="16 / 9" mobileRatio="3 / 5" caption="Rebuilt for this page as an offline demo: answers are pre-written for the suggested prompts and for questions about water, carbon, search, data centers and cutting your footprint. Anything else gets a stub, but the meter always runs live. The recording below is our original prototype." />
+
+### The meter
+
+Three numbers, each from one transparent relation, each shown as a range:
+
+- **Energy.** Tokens × 0.5–2.0 joules per token, × a PUE of 1.1–1.2 for the building around the chips.
+- **Water.** Energy × a WUE of 0–2 liters per kWh: zero with dry cooling, highest with evaporative towers.
+- **Carbon.** Energy × 0.25–0.45 kg CO₂e per kWh, a regional grid average.
+
+The same three numbers run through the whole project. On the research website they describe a video stream or a hosted web page as well as a prompt.
+
+### Decisions
+
+<Principles items={[
+  { title: 'Ranges, not false precision', text: 'Operators don’t say which facility answered, how it is cooled or what grid it runs on. So the meter shows the spread, and its location pin reads “unknown”.' },
+  { title: 'Show the math', text: 'Every number opens into its formula and assumptions. A footprint you can’t check is just another claim.' },
+  { title: 'Inform, don’t scold', text: 'No warnings, no guilt. An LED bulb, a few drops, inches of driving: everyday equivalents make tiny numbers readable without inflating them.' },
+]} />
+
+The meter speaks the chat’s own type and sits right under the reply, where you are already reading. It adds information without adding a step.
+
+<Loop src="/media/cloud-signatures/eco-gpt-recording.mp4" poster="projects/cloud-signatures/eco-gpt-recording-poster.jpg" alt="Screen recording of Eco-GPT: a question about drinking water is answered, a footprint meter appears under the reply, a second question about food is asked, and the How we estimate panel opens over the meter" caption="Our coded prototype, recorded: two questions, a meter under each reply, and the “How we estimate” panel." />
+
+</Band>
+
+## The Research
+
+The meter is where the project ends, not where it starts. Underneath it is research we published as a website, the project’s analytic spine. We read “the cloud” the way Keller Easterling reads infrastructure space: a repeatable bundle of sites, contracts and protocols whose politics look like engineering. With Lisa Parks, we placed computation back in its geography of fiber corridors, substations, water intakes and discharge points. The site moves a reader from the building, to the everyday actions that wake it, to the towns that live next to it.
+
+<Loop src="/media/cloud-signatures/website-scroll.mp4" poster="projects/cloud-signatures/website-scroll-poster.jpg" alt="Scroll through the research website: a black page titled Cloud Signature with a red and green glow, then drifting keywords such as Peak Load, Water Draw, Waste Heat and Utility Contracts, then the heading Dark Matter" caption="The website opens on its vocabulary, then on its argument: the data center as dark matter." />
+
+### Dark matter
+
+Like nuclear infrastructure, data centers are invisible by design, technically, legally and geographically. Interconnection terms sit under NDAs, cooling data goes unreported, and the relevant dockets are scattered across agencies. Their effects can only be read through proxies. We treated electrical, thermal and water readings the way dosimetry treats radiation: as signatures that stand in for what can’t be seen directly.
+
+### Structure
+
+The site first takes the facility apart into five systems, so that every later number has a place to land.
+
+<Grid row span="inset" caption="The facility by zone, and the website’s key to it.">
+  <Figure src="projects/cloud-signatures/cover.png" alt="Isometric pixel-art data center with five outlined zones: pink server racks, green storage, yellow cooling units, blue power rooms and a magenta network rack" />
+  <Figure src="projects/cloud-signatures/site-structure.jpg" alt="Website panel defining Network Equipment, Servers (Compute), Power Systems, Storage and Cooling Systems, each name in its zone color" />
+</Grid>
+
+### Flow
+
+Three ordinary actions wake different parts of the building. A prompt concentrates power in accelerator racks and their liquid-cooling loops. A minute of short video is mostly storage and network, served from an edge cache near the viewer. A web page is the low, constant draw of always being available, where cache policy matters more than any single request.
+
+<Grid row span="inset" caption="Flow on the website: three everyday actions, and what one Instagram Reel actually asks of a data center.">
+  <Figure src="projects/cloud-signatures/site-flow-actions.jpg" alt="Three cards on a dark page: Prompt an AI agent, Watch an Instagram Reel, Build and host a website" />
+  <Figure src="projects/cloud-signatures/site-flow-reel.jpg" alt="Detail for the Reel: a phone video still beside a small table of facility electricity, cooling water and CO2e per minute, and a paragraph explaining that the work is storage and network, not compute" />
+</Grid>
+
+Each anatomy points to a different lever: grid capacity for compute, cache placement for video, page weight and shared hosting for the web. Blaming the user misses all three.
+
+### Community
+
+The case studies show what these loads look like from next door. In Washtenaw County, Michigan, officials weighed tax revenue against water, air and farmland, and refused to treat their county as the place of “least resistance”. In nearby Saline Township, residents tried to put a rezoning to a public vote. In Pennsylvania, Hampden Township and Blakely Borough turned back proposals once residents organized. In Pittsylvania County, Virginia, a 2,200-acre campus with its own gas plant was withdrawn after sustained opposition.
+
+<Figure span="text" src="projects/cloud-signatures/site-community.jpg" alt="Map of the United States on a dark page with green dots in Michigan, Pennsylvania and Virginia, and the line Click for case studies" caption="Community on the website: each dot opens a case." />
+
+Three lessons changed our brief. Timing matters as much as annual totals: hearings, ballot calendars, generator tests and hot seasons are when residents actually meet the infrastructure. Information is asymmetric, by contract. And the hardest fights are about cost: who pays for grid upgrades, and when.
+
+### Interviews
+
+We spoke with Vijay Gadepally (MIT Lincoln Laboratory Supercomputing Center; CTO, Radium Cloud), Ari Peskoe (Electricity Law Initiative, Harvard Law School), Jerry Huang (Green AI Institute; DeepAware AI) and Jack Sawyer (Sustainable IT, Harvard). Their advice converged: compute only what you need, use smaller models when they perform as well, schedule heavy work for when the grid is cleanest, and disclose energy and water so neighbors and regulators can read them. That last point became Eco-GPT’s brief.
+
+## Exhibition
+
+We showed the project in a darkened room: false-color thermal imagery projected across two walls, and the work running on a laptop at the center.
+
+<Figure span="text" src="projects/cloud-signatures/exhibition.jpg" alt="Dark room lit in violet: three tall projections of pink and blue thermal imagery on the left wall, a triptych of thermal images on a screen at the back, and a laptop on a table in the middle" caption="The installation." />
+
+## Outcome
+
+Modeling and interviews led to three findings. Different actions have different load anatomies, so they need different fixes. Cadence is the form in which communities experience infrastructure: peaks, tests and seasons, not annual averages. And disclosure is design. We proposed a set of standard exhibits a host-community agreement could require: a monthly cooling ledger, generator-test calendars published in advance, a plain readout of large loads in the interconnection queue, and tax breaks tied to benefits that can be verified.
+
+Eco-GPT is the smallest of these exhibits: a disclosure that travels with every answer.

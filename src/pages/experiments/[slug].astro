@@ -1,0 +1,67 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/Cover.astro';
+import Facts from '../../components/Facts.astro';
+import '../../styles/detail.css';
+import { blocks } from '../../components/blocks';
+import { getExperiments, hasBody } from '../../lib/content';
+import '../../styles/prose.css';
+import '../../styles/blocks.css';
+
+export async function getStaticPaths() {
+  const items = await getExperiments();
+  return items.filter((x) => hasBody(x.body)).map((x) => ({ params: { slug: x.id }, props: { entry: x } }));
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+
+// Same header structure as projects; experiments carry no role/team.
+const facts = [
+  { label: 'Type', value: d.type },
+  { label: 'Year', value: String(d.year) },
+  { label: 'Tools', chips: d.tools },
+];
+---
+<Base title={d.title}>
+  <article class="detail">
+    <header class="wrap head">
+      <h1 class="head__title work-title">{d.title}</h1>
+      <div class="head__media">
+      {(d.cover || d.coverVideo) && (
+        <figure class="head__cover">
+          <Cover title={d.title} cover={d.cover} coverAlt={d.coverAlt} coverVideo={d.coverVideo}
+            ratio="16 / 9" sizes="(min-width: 1760px) 1680px, 100vw" eager />
+          {d.coverCaption && <figcaption class="head__caption">{d.coverCaption}</figcaption>}
+        </figure>
+      )}
+      <script is:inline>
+        // fit the whole cover on the first screen (see detail.css)
+        (() => {
+          const f = document.querySelector('.head__cover'); if (!f) return;
+          const head = f.closest('.head');
+          const fit = () => {
+            const top = f.getBoundingClientRect().top + window.scrollY;
+            // landscape layout: leave room for the centered link button(s) below cover + card
+            const l = head.querySelector('.head__links');
+            const side = matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)').matches;
+            const extra = l && side ? l.offsetHeight + parseFloat(getComputedStyle(l).marginTop) : 0;
+            head.style.setProperty('--fit-h', Math.max(window.innerHeight - top - 24 - extra, 260) + 'px');
+          };
+          fit(); addEventListener('DOMContentLoaded', fit);
+          let raf; addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
+          document.fonts && document.fonts.ready.then(fit);
+        })();
+      </script>
+      <Facts items={facts} />
+      </div>
+      {d.links?.length && (
+        <p class="head__links">
+          {d.links.map((l) => <a class="btn btn--link" href={l.href} target="_blank" rel="noopener">{l.label} ↗</a>)}
+        </p>
+      )}
+    </header>
+    <div class="prose body"><Content components={blocks} /></div>
+  </article>
+</Base>

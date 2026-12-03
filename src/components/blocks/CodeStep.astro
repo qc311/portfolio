@@ -1,0 +1,20 @@
+---
+// One step of a code walkthrough: number + title + explanation on the left, the code on the right.
+// Stacks on phones. Steps number themselves (01, 02 …) per page. Styles: src/styles/blocks.css
+//   <CodeStep title="Trace the drawing into points" text="What this part does and why.">
+//
+//   ```js
+//   …verbatim excerpt; mark cuts with // …
+//   ```
+//
+//   </CodeStep>
+interface Props { title: string; text: string }
+const { title, text } = Astro.props;
+---
+<div class="codestep span-wide">
+  <div class="codestep__text">
+    <p class="codestep__title"><span class="codestep__n" aria-hidden="true"></span>{title}</p>
+    <p class="codestep__body voice">{text}</p>
+  </div>
+  <div class="codestep__code"><slot /></div>
+</div>

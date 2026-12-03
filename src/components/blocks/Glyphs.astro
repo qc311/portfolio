@@ -1,0 +1,21 @@
+---
+// Glyph grid (brand-guidelines style): font name, then every character in a hairline grid.
+// 14 columns on desktop, 7 on phones. Live font only (see fonts.ts).
+//   <Glyphs font="Plus Jakarta Sans" weight={500} note="Interface and headings" />
+// Styles: src/styles/blocks.css
+import { family } from './fonts';
+interface Props { font: string; name?: string; weight?: number; note?: string; chars?: string; span?: 'wide' | 'inset' }
+const {
+  font, name = font, weight = 500, note, span = 'wide',
+  chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*()±.,:;?/+-=<>—',
+} = Astro.props;
+---
+<section class:list={['glyphs', `span-${span}`]} aria-label={`Glyph set: ${name}`}>
+  <div class="glyphs__head">
+    <p class="glyphs__name" style={`font-family:${family(font)};font-weight:${weight}`}>{name}</p>
+    {note && <p class="glyphs__note">{note}</p>}
+  </div>
+  <div class="glyphs__grid" style={`font-family:${family(font)};font-weight:${weight}`} aria-hidden="true">
+    {[...chars].map((c) => <span>{c}</span>)}
+  </div>
+</section>

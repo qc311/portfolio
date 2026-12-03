@@ -1,0 +1,128 @@
+---
+title: "Civil Art"
+order: 2
+year: 2026
+type: "Branding & Graphic Design"
+medium: "Social & Print"
+disciplines: ["Brand", "Graphic"]
+summary: "Brand system for an arts nonprofit, from style index to event kits."
+role: "Graphic Design Intern"
+tools: ["Figma", "Illustrator", "InDesign", "Photoshop"]
+timeline: "Feb–May 2026"
+cover: ../../assets/projects/civil-art/loop-poster.jpg
+coverAlt: "The Civil Art wordmark on a full-bleed ground, cycling through six approved color pairings from the style index: blush on night green, night green on mist, moss on pale blush, pale blush on moss, deep green on stone, and white on deep green."
+coverVideo: /media/civil-art/loop.mp4
+coverCaption: "Approved wordmark color pairings from the Civil Art style index."
+---
+{/* Sources: Lia's notes; files in the Civil Art upload (style guide Oct 2025, Publishing deck, event graphics,
+    misc. IG posts, Artist Index carousel); her style_index board.
+    The October 2025 style guide predates Lia's internship: the wordmark, Manrope + GT Pressura Mono
+    and the italic-title rule come from it and are not presented as her work. Guide pages are not shown.
+    Her work: the style index (consolidated palette), templates and type scale, event kits, social, decks.
+    Type sizes are measured from her files, in px on each template's canvas.
+    Each image appears once on this page.
+*/}
+
+## Overview
+
+Civil Art is an artist-led New York nonprofit that champions Asian and Pacific Islander (API) artists through gallery walkthroughs and talks, an incubator for emerging artists, and Civil Art Publishing. Each programme produces its own graphics, often shared with a partner gallery’s logo and always built around someone else’s artwork, so the brand has to be recognizable without competing with the work.
+
+An October 2025 style guide set a wordmark, two typefaces and a palette, but what got posted had drifted from it: decks, posts and event graphics were built from whichever old file was closest. As the graphic design intern from February to May 2026, I consolidated that library into one working system (a style index, templates with fixed type sizes, and reusable event kits) and designed the season’s decks and event collateral with it.
+
+<Cells items={[
+  { label: 'Goal', text: 'One recognizable Civil Art across Instagram, Eventbrite, decks and print, without redesigning each post from scratch.' },
+  { label: 'My role', text: 'Brand consolidation, templates, decks, social and event collateral, from layout to export.' },
+  { label: 'Channels', text: 'Instagram posts and stories, Eventbrite banners, presentation decks, one-pagers, posters.' },
+  { label: 'Constraint', text: 'A small team making most posts in-house, so the system had to be simple to follow and easy to iterate.' },
+]} />
+
+## Brand System
+
+The guide set the rules but didn't tell anyone which file to open. So I worked in the other direction: I started from the files the team was actually using, kept what recurred, and reduced it all to one board, the style index. It holds nine colors, the wordmark in each approved colorway, and the Civil Art Publishing lockup. Every template draws from that board and nothing else. Three pairings are approved for the wordmark, each chosen to keep it legible: Blush on Night Green, Night Green on Mist (also the ground for the Publishing lockup), and Moss on Pale Blush.
+
+<Figure src="projects/civil-art/colourways.jpg" alt="Three approved wordmark colorways: blush wordmark on dark green, dark green wordmark with the Publishing lockup on light gray, and moss green wordmark on pale pink, above a strip of the nine palette colors with hex values" caption="Approved wordmark colorways and the nine-value index." />
+
+### Color
+
+Nine values in three families of three, each with its own job. Greens are for grounds and the wordmark, and the darkest green carries event titles. Cool neutrals are for information panels, and the mid gray carries dates and details. Pinks and white are for the wordmark and for type set on photography.
+
+<Figure src="projects/civil-art/style-index.jpg" alt="Spec sheet: the Civil Art wordmark in blush on dark green beside a grid of nine named color swatches with hex values" caption="Style index spec sheet." />
+
+### Type
+
+Manrope and GT Pressura Mono came with the guide. Manrope sets everything people read. GT Pressura Mono appears only in upper case, as labels: 18 px section tags in each slide header, 32 px kickers above titles (PROGRAMS | PUBLICATION), and 57 px for a series name on social (ARTIST INDEX). Exhibition and programme titles are always italic, so a show’s name reads as a title even when the rest of the line is in capitals.
+
+What I added was the scale. Each template has fixed sizes, so a title on a story and a title on a slide sit in the same relationship to the text around them. Long titles step down a size and stack onto more lines instead of squeezing onto one. The sizes below are in pixels on each template’s canvas: 1920 × 1080 slides, 1080 × 1350 posts, 1080 × 1920 stories, and 2160 × 1080 Eventbrite banners.
+
+<Glyphs font="Manrope" weight={500} note="Reading face: headlines, body, dates, CTAs · SIL OFL" />
+
+<Specimen image="projects/civil-art/specimen-gt-pressura-mono.jpg" alt="GT Pressura Mono specimen: upper and lower case A to Z, numerals and punctuation" name="GT Pressura Mono" />
+
+<TypeScale items={[
+  { role: 'Banner title', font: 'Manrope', weight: 400, size: 150, leading: 1.03, caps: true, sample: 'Lee:', use: 'Eventbrite · 2160 × 1080' },
+  { role: 'Section', font: 'Manrope', weight: 400, size: 128, sample: 'Programs', use: 'Deck dividers' },
+  { role: 'Event title', font: 'Manrope', weight: 400, size: 110, leading: 0.95, caps: true, italic: true, sample: 'Here', use: 'Carousel cover' },
+  { role: 'Title', font: 'Manrope', weight: 400, size: 70, leading: 1.1, italic: true, sample: 'Night Market:', use: 'Deck · publications' },
+  { role: 'Date', font: 'Manrope', weight: 400, size: 70, leading: 1.14, sample: 'Feb 12, 6 PM', use: 'Stories, carousel' },
+  { role: 'Statement', font: 'Manrope', weight: 400, size: 64, leading: 1.09, sample: 'Storytelling', use: 'Deck statements' },
+  { role: 'Card title', font: 'Manrope', weight: 400, size: 40, sample: 'Print & Online Publications', use: 'Deck cards' },
+  { role: 'Body', font: 'Manrope', weight: 500, size: 26, leading: 1.31, sample: 'Civil Art is a nonprofit uniquely led by an artist.', use: 'Deck body' },
+  { role: 'Fine print', font: 'Manrope', weight: 500, size: 28, sample: 'Limited capacity · RSVP through link in bio', use: 'Posts' },
+]} />
+
+## Event Kits
+
+Civil Art’s walkthroughs and conversations happen in partner galleries and are promoted on Instagram and Eventbrite in the weeks before. I turned the event graphic into a kit: one set of copy that flows into four formats, a four-slide carousel, a single post, a story and Eventbrite’s 2:1 banner. A new event means swapping the title, date, image and partner logo, not starting a new design.
+
+The carousel opens with the title on Night Green, gives the details on Mist, and runs an image across its last two slides. On the single-image formats the artwork becomes the ground, while the wordmark, title block and gray panel stay in place. The color therefore changes with each show: Sharon Cheuk Wun Lee’s kit is a cool gray, and Andrius Alvarez-Backus’s turns yellow. His longer title steps down from 110 to 77 px on the post and stacks onto four lines.
+
+<Figure src="projects/civil-art/event-sharon-carousel.jpg" alt="Four Instagram carousel slides: a dark green title slide reading Sharon Cheuk Wun Lee: Possibly, Here exhibition walkthrough; a gray details slide with the invitation text, date and RSVP; and an installation photo of the gallery split across the last two slides" caption="Instagram carousel · Sharon Cheuk Wun Lee: Possibly, Here, exhibition walkthrough · Harper’s, February 2026." />
+
+<Grid row caption="Instagram post, Eventbrite banner and Instagram story for the same event.">
+  <Figure src="projects/civil-art/event-sharon-post.jpg" alt="Single post: white title over a gray textile artwork detail, with date and address on a gray panel below" />
+  <Figure src="projects/civil-art/event-sharon-banner.jpg" alt="Eventbrite banner: wordmark and title over the artwork detail, Harper’s logo on a gray side panel" />
+  <Figure src="projects/civil-art/event-sharon-story.jpg" alt="Instagram story: title over the artwork detail, date, time and RSVP on a gray panel below" />
+</Grid>
+
+<Figure src="projects/civil-art/event-andrius-carousel.jpg" alt="Four carousel slides for Andrius Alvarez-Backus: a dark green title slide, a gray details slide, and a close-up of a yellow sculpture with a moth set in resin split across the last two slides" caption="Instagram carousel · Andrius Alvarez-Backus: I Want to Know, I Need to Know, curatorial conversation · Eli Klein Gallery, April 2026." />
+
+<Grid row caption="Instagram post, Eventbrite banner and Instagram story for the same event.">
+  <Figure src="projects/civil-art/event-andrius-post.jpg" alt="Single post: title over the yellow sculpture close-up, date and address on a gray panel" />
+  <Figure src="projects/civil-art/event-andrius-banner.jpg" alt="Eventbrite banner: wordmark and exhibition title over the yellow sculpture, Eli Klein logo on a gray side panel" />
+  <Figure src="projects/civil-art/event-andrius-story.jpg" alt="Instagram story: title over the yellow sculpture, date, time and RSVP on a gray panel" />
+</Grid>
+
+## Social
+
+Beyond events, the feed carries the organization’s mission and Civil Art Publishing’s interview series. Both use the same type and the same three families of color, but with more room to breathe than an event post.
+
+The mission carousel moves from a photograph to a diagram of the three communities Civil Art serves (API artists, art writers and cultural professionals) and closes on a statement set over a gradient from warm white to green. The Artist Index carousel runs six slides: a studio portrait with the series name in GT Pressura Mono, the artist’s own words over studio photographs, a credited artwork, and an end card linking to the full interview.
+
+<Grid cols={3} caption="Mission carousel · Instagram, 3 slides.">
+  <Figure src="projects/civil-art/mission-1.jpg" alt="Slide 1: Civil Art wordmark and the word Mission over a photo of four women talking in front of a painting" />
+  <Figure src="projects/civil-art/mission-2.jpg" alt="Slide 2: three overlapping line circles labeled cultural professionals, API artists and art writers, with an arrow down from the center to a sentence about removing barriers to professional success" />
+  <Figure src="projects/civil-art/mission-3.jpg" alt="Slide 3: a statement with underlined keywords networks, milestones and foundations, on a gradient from warm white to green" />
+</Grid>
+
+<Grid cols={3} caption="Artist Index carousel, Asif Hoque · Instagram, slides 1, 3 and 6 of 6.">
+  <Figure src="projects/civil-art/artist-index-1.jpg" alt="Cover slide: artist Asif Hoque seated in his studio, ARTIST INDEX top left and his name bottom left" />
+  <Figure src="projects/civil-art/artist-index-3.jpg" alt="Quote slide: a studio wall of drawings with a quote about Bengali roots and growing up in the US and Italy" />
+  <Figure src="projects/civil-art/artist-index-6.jpg" alt="End card: READ NOW AT CIVILARTPUBLISHING.ORG in mono capitals on orange, with the Civil Art Publishing lockup" />
+</Grid>
+
+## Decks
+
+Civil Art Publishing is the organization’s publishing arm: books, an online Artist Index, educational events and a video archive. I designed its 21-slide overview deck. It runs on the black end of the palette, with Blush picking out key phrases. Every slide shares one header: wordmark left, a hairline rule, and a GT Pressura Mono section tag on the right. Each publication gets the same split layout, text on black at left and the object photographed at right, so the cookbook, the Night Market book and the Artist Index read as one series. The programme section ends on a card grid of past educational events, each tagged by format and listed by date, venue and title.
+
+<Figure src="projects/civil-art/deck-cover.jpg" alt="Deck cover: the Civil Art Publishing lockup in white over a photograph of hands holding an open book" caption="Civil Art Publishing overview deck · cover slide." />
+
+<Grid cols={2}>
+  <Figure src="projects/civil-art/deck-statement.jpg" alt="Statement slide on black: a sentence describing Civil Art Publishing, with the name and the four channels highlighted in blush" />
+  <Figure src="projects/civil-art/deck-recipe.jpg" alt="Light slide: a checkerboard of black squares and small photographs above a short text titled OUR RECIPE FOR SUCCESS" />
+</Grid>
+<Grid cols={2} caption="Statement, overview and publication slides · 1920 × 1080.">
+  <Figure src="projects/civil-art/deck-cookbook.jpg" alt="Publication slide: At the Table: Cookbook (2022) with a press quote on black, and the white cookbook photographed at right" />
+  <Figure src="projects/civil-art/deck-night-market.jpg" alt="Publication slide: Night Market: Exchange of Dreams (2025) with a description on black, and the black book held up against a blue sky at right" />
+</Grid>
+
+<Figure src="projects/civil-art/deck-programs.jpg" alt="Educational Programs slide: an eight-card grid of past events, each with a photo, a type tag, a date and venue, and the event title" caption="Educational Programs slide." />

@@ -1,0 +1,48 @@
+---
+// Top bar: name left (→ home) · Selected Works / Experiments / About right.
+// "Selected Works" is the homepage, scrolled to the grid.
+import site from '../../content/site.json';
+import Logo from './Logo.astro';
+import '../styles/nav.css';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const items = [
+  { href: '/#works', label: 'Selected Works', match: (p: string) => p === '/' || p.startsWith('/work') },
+  { href: '/experiments/', label: 'Experiments', match: (p: string) => p.startsWith('/experiments') },
+  { href: '/about/', label: 'About', match: (p: string) => p.startsWith('/about') },
+];
+---
+<header class="site-nav">
+  <div class="wrap site-nav__inner">
+    <a class="site-nav__name" href="/" aria-label={`${site.name} — home`}><Logo class="site-nav__logo" /></a>
+    <nav aria-label="Primary">
+      <ul role="list" class="site-nav__list">
+        {items.map((it) => (
+          <li><a href={it.href} aria-current={it.match(path) ? 'page' : undefined}>{it.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  // Glass state: .is-scrolled once the page moves; .is-dark while a dark .band sits under the bar.
+  const nav = document.querySelector<HTMLElement>('.site-nav');
+  if (nav) {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const h = nav.offsetHeight / 2;
+      nav.classList.toggle('is-scrolled', window.scrollY > 4);
+      const dark = [...document.querySelectorAll<HTMLElement>('.band')].some((b) => {
+        const r = b.getBoundingClientRect();
+        return r.top <= h && r.bottom >= h;
+      });
+      nav.classList.toggle('is-dark', dark);
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+  }
+</script>

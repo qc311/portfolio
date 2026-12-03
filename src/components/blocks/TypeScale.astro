@@ -1,0 +1,50 @@
+---
+// Type scale as a specification table. Rows are grouped by typeface; each row shows the style name
+// (and where it's used), a live sample at its real size, then Size / Leading, Weight and Tracking
+// in aligned columns. Large samples scale down with the viewport (real size from 1440 px wide).
+// Phones: name + specs on one line, sample below.
+//   <TypeScale items={[{ role: 'Display', font: 'Plus Jakarta Sans', weight: 600, size: 84, leading: 1.02, tracking: -3.5, sample: '…', use: 'Homepage headline' }]} />
+// tracking = % of the em (letter-spacing in em × 100); caps = uppercase sample; italic = italic sample.
+// Styles: src/styles/blocks.css
+import { family } from './fonts';
+interface Item {
+  role: string; font: string; weight: number; size: number; leading?: number; tracking?: number;
+  caps?: boolean; italic?: boolean; sample: string; use?: string;
+}
+interface Props { items: Item[]; span?: 'wide' | 'inset' }
+const { items, span = 'wide' } = Astro.props;
+const pct = (n?: number) => (!n ? '0' : (n > 0 ? '+' : '−') + Math.abs(n) + '%');
+const sizeCss = (s: number) => (s > 32 ? `clamp(${Math.round(s * 0.42)}px, ${(s / 14.4).toFixed(2)}vw, ${s}px)` : `${s}px`);
+const groups: { font: string; items: Item[] }[] = [];
+for (const it of items) {
+  const last = groups[groups.length - 1];
+  if (last && last.font === it.font) last.items.push(it); else groups.push({ font: it.font, items: [it] });
+}
+---
+<div class:list={['tscale', `span-${span}`]}>
+  {groups.map((g) => (
+    <section class="tscale__group" aria-label={`${g.font} styles`}>
+      <div class="tscale__head" aria-hidden="true">
+        <span class="tscale__font">{g.font}</span>
+        <span class="tscale__col">Size / Leading</span>
+        <span class="tscale__col">Weight</span>
+        <span class="tscale__col">Tracking</span>
+      </div>
+      {g.items.map((t) => (
+        <div class="tscale__row">
+          <div class="tscale__name">
+            <p class="tscale__role">{t.role}</p>
+            {t.use && <p class="tscale__use">{t.use}</p>}
+          </div>
+          <p
+            class="tscale__sample"
+            style={`font-family:${family(t.font)};font-weight:${t.weight};font-size:${sizeCss(t.size)};line-height:${t.leading ?? 1.2};letter-spacing:${(t.tracking ?? 0) / 100}em;${t.caps ? 'text-transform:uppercase;' : ''}${t.italic ? 'font-style:italic;' : ''}`}
+          >{t.sample}</p>
+          <p class="tscale__val"><span class="tscale__k">Size</span>{t.size}{t.leading ? ` / ${t.leading}` : ''}</p>
+          <p class="tscale__val"><span class="tscale__k">Weight</span>{t.weight}</p>
+          <p class="tscale__val"><span class="tscale__k">Tracking</span>{pct(t.tracking)}{t.caps ? ' · caps' : ''}{t.italic ? ' · italic' : ''}</p>
+        </div>
+      ))}
+    </section>
+  ))}
+</div>

@@ -1,0 +1,42 @@
+---
+// Image + optional caption. Use `placeholder="What goes here"` until the real image exists.
+//   <Figure src="projects/abaka/booth.jpg" alt="…" caption="…" span="wide" />
+import { Image } from 'astro:assets';
+import { getAsset } from '../../lib/images';
+
+interface Props {
+  src?: string;
+  alt?: string;
+  caption?: string;
+  span?: 'text' | 'inset' | 'wide' | 'full'; // inset = reading column to right edge (same width as cards)
+  ratio?: string;        // force a crop, e.g. "4 / 5"; placeholders default to 16 / 10
+  placeholder?: string;  // label shown in an empty tile
+  contain?: boolean;     // show whole image on the tile color instead of cropping
+}
+const { src, alt = '', caption, span = 'wide', ratio, placeholder, contain = false } = Astro.props;
+const img = src ? getAsset(src) : undefined;
+const sizes =
+  span === 'full' ? '100vw' : span === 'wide' ? '(min-width: 1200px) 1680px, 100vw' : span === 'inset' ? '(min-width: 900px) 75vw, 100vw' : '(min-width: 900px) 60vw, 100vw';
+---
+<figure class:list={['fig', `span-${span}`, { 'fig--contain': contain }]} style={img ? `--grow:${(img.width / img.height).toFixed(4)}` : undefined}>
+  {img ? (
+    <div class="fig__media" style={ratio ? `aspect-ratio:${ratio}` : undefined}>
+      <Image src={img} alt={alt} widths={[640, 1024, 1600, 2200, 2800]} sizes={sizes} />
+    </div>
+  ) : (
+    <div class="fig__media fig__ph" style={`aspect-ratio:${ratio ?? '16 / 10'}`}>
+      <span>{placeholder ?? 'Image'}</span>
+    </div>
+  )}
+  {caption && <figcaption class="caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .fig__media { position: relative; overflow: hidden; background: var(--tile); }
+  .fig__media[style*='aspect-ratio'] :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fig--contain .fig__media :global(img) { object-fit: contain; }
+  .fig__media :global(img) { width: 100%; }
+  .fig__ph { display: grid; place-items: center; padding: var(--s-4); text-align: center; }
+  .fig__ph span { font-size: var(--t-meta); color: var(--ink-2); max-width: 26em; }
+  .fig__ph span::before { content: 'Placeholder · '; color: var(--ink-3); }
+</style>

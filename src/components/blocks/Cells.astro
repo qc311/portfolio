@@ -1,0 +1,16 @@
+---
+// Labeled cells — Context and similar. Caps label + one or two serif lines each.
+//   <Cells items={[{ label: 'Audience', text: '…' }, { label: 'Goal', text: '…' }]} />
+// Soft gray cards. 3 items sit in one row, 4 sit 2×2; 1 column on phones.
+// Styles: src/styles/blocks.css
+interface Props { items: { label: string; text: string }[]; span?: 'text' | 'wide' }
+const { items, span = 'wide' } = Astro.props;
+---
+<dl class:list={['cells', `span-${span}`]} style={`--n:${items.length === 4 ? 2 : Math.min(items.length, 3)}`}>
+  {items.map((c) => (
+    <div class="cell">
+      <dt class="label">{c.label}</dt>
+      <dd class="cell__text">{c.text}</dd>
+    </div>
+  ))}
+</dl>

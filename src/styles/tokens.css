@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Design tokens — the whole visual system lives here.
+   Change a value here, it changes everywhere. Spec: portfolio-brief.md → Visual system.
+   ========================================================================== */
+
+:root {
+  /* --- Color: paper and ink only ---------------------------------------- */
+  --paper: #fbfbf8;      /* page ground: barely-warm white, reads as stock, not screen */
+  --tile: #efeee9;       /* cover backgrounds, placeholders, callouts */
+  --card: #f4f4f0;       /* key-info card on detail pages (lighter than tile) */
+  --radius-lg: 14px;     /* detail cover + key-info card */
+  --radius-md: 10px;     /* card covers on Selected Works / Experiments */
+  --radius-sm: 8px;      /* tool chips */
+  --rule: #e3e2dc;       /* hairlines */
+  --ink: #141413;        /* text */
+  --ink-2: #6b6b66;      /* meta, captions, labels   (5.2:1 on paper) */
+  --ink-3: #8e8e87;      /* unsalient hero text, large sizes only (3.2:1) */
+  /* Accent: hot pink, used ONLY for interaction — where you are and what you're pointing at
+     (active nav item, hovered project, hovered logo / links, text selection). Never decoration. */
+  --accent: #ff2e93;     /* brand pink (= favicon). Large text, the logo, highlights. 3.3:1 on paper */
+  --accent-ink: #e0007a; /* same pink, a step deeper, for small text (nav, links) — 4.6:1, passes AA */
+
+  /* --- Type -------------------------------------------------------------- */
+  --f-serif: 'Newsreader Variable', 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --f-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+
+  --t-display: clamp(2.25rem, 1.5rem + 3.3vw, 4.5rem);    /* page / detail title 36→72 */
+  --t-hero: clamp(1.375rem, 1.05rem + 1.15vw, 2.125rem);  /* homepage sentence   22→34 */
+  --t-lede: clamp(1.375rem, 1.15rem + 0.95vw, 2.125rem);  /* one-liner, quotes   22→34 */
+  --t-title: clamp(1.5rem, 1.35rem + 0.55vw, 1.9rem);     /* card titles         24→30 */
+  --t-body: clamp(1.0625rem, 1rem + 0.28vw, 1.25rem);     /* serif reading text  17→20 */
+  --t-ui: 0.9375rem;                                      /* sans UI             15    */
+  --t-meta: 0.875rem;                                     /* meta rows           14    */
+  --t-label: 0.71875rem;                                  /* caps labels         11.5  */
+
+  /* --- Space (4px base) -------------------------------------------------- */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
+  --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem; --s-9: 7rem; --s-10: 10rem;
+
+  /* --- Grid -------------------------------------------------------------- */
+  --margin: clamp(1rem, 0.4rem + 3vw, 3.5rem);  /* page side margin 16→56 */
+  --gutter: clamp(1rem, 0.6rem + 1.4vw, 2rem);  /* column gap        16→32 */
+  --max: 1680px;                                 /* content never wider than this */
+  --measure: 34em;                               /* max line length for reading text */
+
+  /* --- Motion ------------------------------------------------------------ */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 240ms;
+  --dur-slow: 700ms;
+}

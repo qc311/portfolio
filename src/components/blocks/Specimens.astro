@@ -1,0 +1,56 @@
+---
+// Specimen grid: objects on a catalogue grid, grouped. Hover (or tap) an object or a group chip:
+// that group lights up and its names appear; the rest dims. Names are always available to screen readers.
+//   <Specimens span="inset" groups={[{ id: 'lummi', label: 'Lummi', note: 'Canoe Journey' }]}
+//     items={[{ src: 'projects/x/objects/a.png', name: 'Cedar bark garment', group: 'lummi', wide: false }]} caption="…" />
+// src paths are relative to assets/ (transparent PNG cut-outs work best). `wide` spans two cells.
+// Styles: src/styles/blocks.css (Specimens)
+import { Image } from 'astro:assets';
+import { getAsset } from '../../lib/images';
+
+interface Group { id: string; label: string; note?: string }
+interface Item { src: string; name: string; group: string; wide?: boolean }
+interface Props { items: Item[]; groups: Group[]; caption?: string; span?: 'inset' | 'wide' }
+const { items, groups, caption, span = 'inset' } = Astro.props;
+const label = (id: string) => groups.find((g) => g.id === id);
+---
+<figure class:list={['specimens', `span-${span}`]} data-specimens>
+  <div class="sp__legend" role="group" aria-label="Highlight a group">
+    {groups.map((g) => (
+      <button type="button" class="sp__chip" data-g={g.id}>
+        <b>{g.label}</b>{g.note && <span>{g.note}</span>}
+      </button>
+    ))}
+  </div>
+  <ul class="sp__grid" role="list">
+    {items.map((it, i) => {
+      const img = getAsset(it.src);
+      const g = label(it.group);
+      return (
+        <li class:list={['sp__item', { 'sp__item--wide': it.wide }]} data-g={it.group} tabindex="0">
+          <span class="sp__no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          {img && <Image src={img} alt="" widths={[240, 480, 720]} sizes={it.wide ? '(min-width: 900px) 30vw, 66vw' : '(min-width: 900px) 15vw, 33vw'} />}
+          <span class="sp__label"><b>{it.name}</b>{g && <span>{g.label}</span>}</span>
+        </li>
+      );
+    })}
+  </ul>
+  {caption && <figcaption class="caption">{caption}</figcaption>}
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-specimens]').forEach((root) => {
+    let pinned: string | null = null;
+    const set = (g: string | null) => {
+      if (g) root.dataset.active = g; else delete root.dataset.active;
+      root.querySelectorAll<HTMLElement>('.sp__chip, .sp__item').forEach((c) => c.classList.toggle('on', c.dataset.g === g));
+    };
+    root.querySelectorAll<HTMLElement>('[data-g]').forEach((el) => {
+      el.addEventListener('pointerenter', (e) => { if ((e as PointerEvent).pointerType === 'mouse') set(el.dataset.g!); });
+      el.addEventListener('pointerleave', (e) => { if ((e as PointerEvent).pointerType === 'mouse') set(pinned); });
+      el.addEventListener('focus', () => set(el.dataset.g!));
+      el.addEventListener('blur', () => set(pinned));
+      el.addEventListener('click', () => { pinned = pinned === el.dataset.g ? null : el.dataset.g!; set(pinned); });
+    });
+  });
+</script>

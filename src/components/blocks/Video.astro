@@ -1,0 +1,57 @@
+---
+// Vimeo / YouTube embed. Without an id it renders a placeholder.
+//   <Video vimeo="123456789" title="Performance, Dec 2024" caption="…" />
+//   <Video youtube="dQw4w9WgXcQ" title="…" />
+//   <Video vimeo="123456789" hash="5e2d1c1e6d" … />   unlisted Vimeo: hash = the part after the id in the share link (vimeo.com/123456789/5e2d1c1e6d)
+//   <Video file="/media/x/film.mp4" poster="projects/x/still.jpg" … />   self-hosted from public/ (Cloudflare Pages: each file < 25 MB)
+import { getImage } from 'astro:assets';
+import { getAsset } from '../../lib/images';
+interface Props { vimeo?: string; hash?: string; youtube?: string; file?: string; poster?: string; title: string; caption?: string; ratio?: string; span?: 'text' | 'wide' | 'full' }
+const { vimeo, hash, youtube, file, poster, title, caption, ratio = '16 / 9', span = 'wide' } = Astro.props;
+const posterSrc = file && poster ? (await getImage({ src: getAsset(poster), width: 1600, format: 'webp' })).src : undefined;
+const src = vimeo
+  ? `https://player.vimeo.com/video/${vimeo}?${hash ? `h=${hash}&` : ''}dnt=1&title=0&byline=0&portrait=0`
+  : youtube
+    ? `https://www.youtube-nocookie.com/embed/${youtube}?rel=0`
+    : undefined;
+const [rw, rh] = ratio.split('/').map((s) => parseFloat(s));
+const portrait = rh > rw; // 9 / 16 etc.
+---
+<figure class:list={['video', `span-${span}`, { 'video--portrait': portrait }]}>
+  <div class="video__frame" style={`aspect-ratio:${ratio};--ar:${(rw / rh).toFixed(4)}`}>
+    {file ? (
+      <video src={file} poster={posterSrc} controls playsinline preload="metadata" aria-label={title}></video>
+    ) : src ? (
+      <iframe src={src} title={title} loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    ) : (
+      <div class="video__ph"><span>Placeholder · Video — {title}</span></div>
+    )}
+  </div>
+  {portrait && src && (
+    <p class="video__actions">
+      <button type="button" class="btn" data-video-fs data-href={vimeo ? `https://vimeo.com/${vimeo}${hash ? `/${hash}` : ''}` : `https://youtu.be/${youtube}`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        Full screen
+      </button>
+    </p>
+  )}
+  {caption && <figcaption class="caption">{caption}</figcaption>}
+</figure>
+
+<script>
+  // Fullscreen the player iframe itself; phones that can't (iPhone Safari) open the film on Vimeo.
+  document.querySelectorAll<HTMLButtonElement>('[data-video-fs]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const f = b.closest('.video')?.querySelector('iframe') as (HTMLIFrameElement & { webkitRequestFullscreen?: () => void }) | null;
+      if (f?.requestFullscreen) f.requestFullscreen().catch(() => window.open(b.dataset.href, '_blank', 'noopener'));
+      else if (f?.webkitRequestFullscreen) f.webkitRequestFullscreen();
+      else window.open(b.dataset.href, '_blank', 'noopener');
+    });
+  });
+</script>
+
+<style>
+  .video__frame { position: relative; background: var(--ink); }
+  .video__frame :is(iframe, video) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video__ph { position: absolute; inset: 0; display: grid; place-items: center; color: #a6a59f; font-size: var(--t-meta); padding: var(--s-4); text-align: center; }
+</style>

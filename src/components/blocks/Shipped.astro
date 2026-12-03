@@ -1,0 +1,26 @@
+---
+// Outcome callout for things that shipped / were adopted. Detail pages only.
+//   <Shipped>The leaderboard's design system was adopted for the official website.</Shipped>
+interface Props { label?: string; href?: string; linkLabel?: string }
+const { label = 'Shipped', href, linkLabel = 'See it live' } = Astro.props;
+---
+<aside class="shipped span-text">
+  <p class="shipped__label">{label}</p>
+  <div class="shipped__text"><slot /></div>
+  {href && <a class="link shipped__link" href={href} target="_blank" rel="noopener">{linkLabel} ↗</a>}
+</aside>
+
+<style>
+  .shipped {
+    background: var(--tile);
+    padding: var(--s-5) var(--s-5) var(--s-5);
+    border-top: 1px solid var(--ink);
+  }
+  .shipped__label {
+    font-size: var(--t-label); letter-spacing: 0.09em; text-transform: uppercase; font-weight: 600;
+    display: flex; align-items: center; gap: 0.6em;
+  }
+  .shipped__text { margin-top: var(--s-2); font-family: var(--f-serif); font-size: var(--t-lede); line-height: 1.22; text-wrap: balance; }
+  .shipped__text :global(p) { margin: 0; font-size: inherit; max-width: none; }
+  .shipped__link { display: inline-block; margin-top: var(--s-3); font-size: var(--t-ui); }
+</style>

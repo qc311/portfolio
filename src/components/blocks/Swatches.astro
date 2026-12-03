@@ -1,0 +1,55 @@
+---
+// Large color tiles. Color fills the tile; name + HEX / RGB / CMYK sit on it.
+// Label color flips between ink and paper for contrast; very light swatches get a hairline.
+// `weight` sets a tile's share of the row (e.g. 3 / 2 / 1 to mirror how much each color is used).
+//   <Swatches items={[{ name: 'Abaka Orange', hex: '#FD5F32', role: 'Primary', weight: 3 }]} note="…" />
+// RGB is derived from HEX when omitted; CMYK only shows when given (use official print values only).
+// Brand colors appear on the page ONLY inside these tiles and inside images.
+// Styles: src/styles/blocks.css
+interface Item { name: string; hex: string; rgb?: string; cmyk?: string; role?: string; weight?: number }
+interface Props { items: Item[]; note?: string; title?: string; compact?: boolean; span?: 'wide' | 'inset' }
+const { items, note, title, compact = false, span = 'wide' } = Astro.props;
+
+const toRgb = (hex: string) => {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+};
+// WCAG relative luminance
+const lum = ([r, g, b]: number[]) => {
+  const f = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const INK = lum([20, 20, 19]);     // --ink   #141413
+const PAPER = lum([251, 251, 248]); // --paper #FBFBF8
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+const tiles = items.map((it) => {
+  const rgb = toRgb(it.hex);
+  const L = lum(rgb);
+  const dark = contrast(L, INK) < contrast(L, PAPER); // true → use paper-colored text
+  return { ...it, hex: it.hex.toUpperCase(), rgbText: it.rgb ?? rgb.join(' '), dark, light: L > 0.85 };
+});
+---
+<div class:list={['swatches', `span-${span}`, { 'swatches--compact': compact }]}>
+  {title && <p class="label swatches__title">{title}</p>}
+  <ul class="swatches__row" role="list">
+    {tiles.map((t) => (
+      <li
+        class:list={['swatch', { 'swatch--on-dark': t.dark, 'swatch--light': t.light }]}
+        style={`background:${t.hex};--w:${t.weight ?? 1}`}
+      >
+        <div>
+          <p class="swatch__name">{t.name}</p>
+          {t.role && <p class="swatch__role">{t.role}</p>}
+        </div>
+        <dl class="swatch__codes">
+          <div><dt>HEX</dt><dd>{t.hex}</dd></div>
+          {!compact && <div><dt>RGB</dt><dd>{t.rgbText}</dd></div>}
+          {t.cmyk && <div><dt>CMYK</dt><dd>{t.cmyk}</dd></div>}
+        </dl>
+      </li>
+    ))}
+  </ul>
+  {note && <p class="caption">{note}</p>}
+</div>

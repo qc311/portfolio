@@ -1,0 +1,32 @@
+---
+import Cover from './Cover.astro';
+import Meta from './Meta.astro';
+import type { ImageMetadata } from 'astro';
+import '../styles/card.css';
+
+interface Props {
+  href?: string;
+  title: string;
+  meta: (string | number | undefined)[];
+  summary?: string;
+  cover?: ImageMetadata;
+  coverAlt?: string;
+  coverVideo?: string;
+  eager?: boolean;
+  size?: 'lg' | 'sm';
+}
+const { href, title, meta, summary, cover, coverAlt, coverVideo, eager, size = 'lg' } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+<Tag class:list={['card', `card--${size}`, { 'card--static': !href }]} href={href} data-reveal>
+  <Cover
+    title={title} cover={cover} coverAlt={coverAlt} coverVideo={coverVideo} eager={eager}
+    sizes={size === 'lg' ? '(min-width: 900px) 48vw, 100vw' : '(min-width: 900px) 32vw, (min-width: 600px) 48vw, 100vw'}
+  />
+  <div class="card__text">
+    <Meta items={meta} />
+    <h3 class="card__title work-title">{title}</h3>
+    {summary && <p class="card__summary voice">{summary}</p>}
+  </div>
+</Tag>
+

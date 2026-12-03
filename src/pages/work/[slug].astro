@@ -1,0 +1,89 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/Cover.astro';
+import Meta from '../../components/Meta.astro';
+import Facts from '../../components/Facts.astro';
+import '../../styles/detail.css';
+import { blocks } from '../../components/blocks';
+import { getProjects, hasBody } from '../../lib/content';
+import '../../styles/prose.css';
+import '../../styles/blocks.css';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((p, i) => ({
+    params: { slug: p.id },
+    props: { entry: p, index: i, next: projects[(i + 1) % projects.length], total: projects.length },
+  }));
+}
+
+const { entry, next } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const filled = hasBody(entry.body);
+
+// Header structure (all projects): name → one sentence → cover → key-info card.
+const facts = [
+  { label: 'Role', value: d.role },
+  { label: 'Team', value: d.team?.join(', ') },
+  { label: 'Timeline', value: d.timeline ?? String(d.year) },
+  { label: 'Type', chips: d.disciplines }, // max 3 disciplines per project
+  { label: 'Tools', chips: d.tools },
+];
+---
+<Base title={d.title} description={d.summary}>
+  <article class="detail">
+    <header class="wrap head">
+      <h1 class="head__title work-title">{d.title}</h1>
+      <p class="head__lede voice">{d.summary}</p>
+      <div class="head__media">
+      <figure class="head__cover">
+        <Cover title={d.title} cover={d.cover} coverAlt={d.coverAlt} coverVideo={d.coverVideo}
+          ratio="16 / 9" sizes="(min-width: 1760px) 1680px, 100vw" eager />
+        {d.coverCaption && <figcaption class="head__caption">{d.coverCaption}</figcaption>}
+      </figure>
+      <script is:inline>
+        // fit the whole cover on the first screen (see detail.css)
+        (() => {
+          const f = document.querySelector('.head__cover'); if (!f) return;
+          const head = f.closest('.head');
+          const fit = () => {
+            const top = f.getBoundingClientRect().top + window.scrollY;
+            // landscape layout: leave room for the centered link button(s) below cover + card
+            const l = head.querySelector('.head__links');
+            const side = matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)').matches;
+            const extra = l && side ? l.offsetHeight + parseFloat(getComputedStyle(l).marginTop) : 0;
+            head.style.setProperty('--fit-h', Math.max(window.innerHeight - top - 24 - extra, 260) + 'px');
+          };
+          fit(); addEventListener('DOMContentLoaded', fit);
+          let raf; addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
+          document.fonts && document.fonts.ready.then(fit);
+        })();
+      </script>
+      <Facts items={facts} jumps={d.jumps} />
+      </div>
+      {d.links?.length && (
+        <p class="head__links">
+          {d.links.map((l) => <a class="btn btn--link" href={l.href} target="_blank" rel="noopener">{l.label} ↗</a>)}
+        </p>
+      )}
+    </header>
+
+    <div class="prose body">
+      {filled ? (
+        <Content components={blocks} />
+      ) : (
+        <p class="pending">Full case study in progress.</p>
+      )}
+    </div>
+
+    <nav class="wrap next" aria-label="Next project">
+      <a class="next__link" href={`/work/${next.id}/`}>
+        <span class="label">Next project</span>
+        <span class="next__title work-title">{next.data.title}</span>
+        <Meta items={[next.data.year, next.data.type, next.data.medium]} />
+      </a>
+    </nav>
+  </article>
+</Base>

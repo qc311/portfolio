@@ -1,0 +1,20 @@
+---
+// Credits row at the end of a case study.
+//   <Credits items={[{ role: 'Team', names: 'Selina Zhou, Cassie Cai' }, { role: 'Course', names: '…' }]} />
+interface Props { items: { role: string; names: string }[] }
+const { items } = Astro.props;
+---
+<dl class="credits span-wide">
+  {items.map((c) => (
+    <div><dt class="label">{c.role}</dt><dd>{c.names}</dd></div>
+  ))}
+</dl>
+
+<style>
+  .credits {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--s-4) var(--gutter);
+    border-top: 1px solid var(--rule); padding-top: var(--s-4);
+  }
+  .credits dd { margin-top: var(--s-1); font-size: var(--t-ui); }
+</style>

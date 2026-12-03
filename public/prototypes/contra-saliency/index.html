@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contra-Saliency · photo booth interface</title>
+<!--
+  Contra-Saliency photo booth, rebuilt Dec 2026 as a browser demo for the portfolio page.
+  Interface: Lia Chen's booth UI (filter overview → four captures → strip).
+  Image pipeline: a JavaScript port of the project's Python code (OpenCV Saliency Distortion.py):
+  spectral-residual saliency on a 64 × 64 spectrum, hotspot extraction (88th-percentile threshold,
+  5 × 5 open/close, four largest regions), and the same radial warp modes.
+  Sources: a still from the booth camera in the gallery, the booth footage, or the visitor's own camera.
+  Nothing leaves the browser.
+-->
+<style>
+@font-face{font-family:JBM;src:url(fonts/jetbrains-mono-latin-wght.woff2) format('woff2');font-weight:100 800;font-display:swap}
+@font-face{font-family:IN;src:url(fonts/inter-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:IN;src:url(fonts/inter-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:IN;src:url(fonts/inter-600.woff2) format('woff2');font-weight:600;font-display:swap}
+:root{
+  --bg:#0a0a0a; --panel:#0d0d0d; --line:#222; --line2:#2e2e2e; --t1:#ececec; --t2:#9b9b9b; --t3:#5e5e5e;
+  --raw:#d9d9d9; --pix:#7dff4f; --attn:#ff7a33; --sub:#5b8cff; --cap:#7dff4f; --rec:#ff3b3b;
+  --mono:JBM,ui-monospace,Menlo,monospace; --sans:IN,ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--t1);overflow:hidden}
+body{font-family:var(--mono);font-size:11px;letter-spacing:.06em;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:inherit}
+button:focus-visible,input:focus-visible{outline:1px solid var(--t1);outline-offset:2px}
+
+.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) clamp(200px,24%,260px);grid-template-rows:auto 2px minmax(0,1fr)}
+.top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--t3);text-transform:uppercase;white-space:nowrap;gap:12px}
+.top span{overflow:hidden;text-overflow:ellipsis}
+.top .step{color:var(--pix)}
+.prog{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--bg)}
+.prog i{display:block;background:#1a1a1a;transition:background .4s}
+.prog i.on{background:var(--c)}
+
+.view{position:relative;overflow:hidden;background:#000;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.tags{position:absolute;left:12px;top:12px;display:flex;gap:6px;z-index:2}
+.tag{background:rgba(0,0,0,.78);border:1px solid #3a3a3a;padding:5px 8px;color:var(--t1);text-transform:uppercase;font-size:10px}
+.tag b{font-weight:500;color:var(--c,var(--t1))}
+.live{position:absolute;right:12px;top:14px;display:flex;align-items:center;gap:6px;color:var(--t2);font-size:10px;z-index:2;text-transform:uppercase}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--rec);animation:blink 1.2s steps(2) infinite}
+.live.still i{background:var(--t3);animation:none}
+@keyframes blink{50%{opacity:.2}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+.flash.go{animation:fl .45s ease-out}
+@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+.note{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(0,0,0,.82);border:1px solid #3a3a3a;padding:6px 10px;color:var(--t1);font-size:10px;z-index:3;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.note.on{opacity:1}
+
+/* overlays inside the viewport */
+.ov{position:absolute;inset:0;z-index:5;background:rgba(6,6,6,.95);overflow:auto;padding:22px 24px;display:none}
+.ov.on{display:block}
+.ov .k{color:var(--t3);text-transform:uppercase;margin-bottom:8px}
+.ov h2{font-family:var(--sans);font-weight:400;font-size:15px;letter-spacing:0;line-height:1.5;color:var(--t1);max-width:40em;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{border:1px solid var(--line2);padding:10px;text-align:left;display:flex;flex-direction:column;gap:8px;transition:border-color .2s,background .2s}
+.card:hover{border-color:var(--c);background:#111}
+.card canvas{width:100%;aspect-ratio:16/9;display:block;background:#111;border:1px solid #1c1c1c}
+.card .id{color:var(--c);text-transform:uppercase;font-size:10px}
+.card .nm{font-family:var(--sans);font-size:13px;letter-spacing:0;font-weight:500}
+.card .ds{font-family:var(--sans);font-size:11px;letter-spacing:0;line-height:1.5;color:var(--t2)}
+.ov .row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.btn{border:1px solid var(--line2);padding:9px 14px;text-transform:uppercase;font-weight:500;letter-spacing:.14em}
+.btn:hover{border-color:var(--t1)}
+.btn--go{background:var(--cap);color:#071200;border-color:var(--cap)}
+.btn--go:hover{filter:brightness(1.1);border-color:var(--cap)}
+.btn--go.nudge{animation:nudge 1.6s ease-out infinite}
+@keyframes nudge{0%{box-shadow:0 0 0 0 rgba(125,255,79,.55)}100%{box-shadow:0 0 0 10px rgba(125,255,79,0)}}
+.info p{font-family:var(--sans);letter-spacing:0;font-size:13px;line-height:1.6;color:var(--t2);max-width:38em;margin-bottom:10px}
+.info p b{color:var(--t1);font-weight:500}
+.info code{font-family:var(--mono);font-size:11px;color:var(--t1);background:#151515;padding:1px 4px}
+
+/* strip */
+.stripwrap{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.strip{background:#f3f1ea;padding:10px 10px 0;width:min(190px,40%);box-shadow:0 20px 40px -20px #000;flex:none}
+.strip.print{animation:pr 1.6s cubic-bezier(.3,.6,.2,1)}
+@keyframes pr{0%{transform:translateY(-110%);clip-path:inset(100% 0 0 0)}100%{transform:none;clip-path:inset(0 0 0 0)}}
+.strip img{display:block;width:100%;margin-bottom:6px;filter:contrast(1.02)}
+.strip .cap{color:#222;font-size:8px;display:flex;justify-content:space-between;padding:4px 1px 9px;text-transform:uppercase}
+.stripcopy{flex:1;min-width:180px}
+
+/* sidebar */
+.side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;padding:12px;gap:10px;min-height:0;overflow:auto}
+.lab{color:var(--t3);text-transform:uppercase;font-size:10px}
+.seq{list-style:none;display:flex;flex-direction:column;gap:5px}
+.seq button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #1b1b1b;text-align:left;color:var(--t3);transition:border-color .2s,color .2s}
+.seq button:hover{color:var(--t2);border-color:var(--line2)}
+.seq .ring{width:14px;height:14px;border-radius:50%;border:1px solid currentColor;flex:none;display:grid;place-items:center}
+.seq .ring::after{content:"";width:6px;height:6px;border-radius:50%;background:transparent}
+.seq .t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.seq .t small{font-size:9px}
+.seq .t span{font-family:var(--sans);font-size:12px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seq button.cur{border-color:var(--c);color:var(--t1);background:#121212}
+.seq button.cur .ring::after{background:var(--c)}
+.seq button.done .ring{background:var(--c);border-color:var(--c)}
+.seq button.done .ring::after{width:7px;height:4px;border-radius:0;border:solid #071200;border-width:0 0 1.5px 1.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.params{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.prm .hd{display:flex;justify-content:space-between;text-transform:uppercase;font-size:10px;color:var(--t2);margin-bottom:5px}
+.prm .hd b{font-weight:500;color:var(--c)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--c) var(--p,50%),#2a2a2a var(--p,50%))}
+input[type=range]::-moz-range-track{height:2px;background:#2a2a2a}
+input[type=range]::-moz-range-progress{height:2px;background:var(--c)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-4px;background:var(--t1);border-radius:0}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;background:var(--t1);border:0;border-radius:0}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.chips button{border:1px solid #232323;padding:5px 0;font-size:10px;text-transform:uppercase;color:var(--t2)}
+.chips button.on{border-color:var(--c);color:var(--t1)}
+.desc{font-family:var(--sans);font-size:11px;letter-spacing:0;line-height:1.55;color:var(--t2);border-top:1px solid var(--line);padding-top:10px}
+.grow{flex:1}
+.src .chips button.on{border-color:var(--t1)}
+.cta{display:flex;flex-direction:column;gap:6px}
+.cta .btn{width:100%;text-align:center}
+.keys{color:var(--t3);font-size:9px;text-align:center;text-transform:uppercase}
+
+/* phones: viewport on top, controls below */
+@media (max-width:640px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto 2px minmax(0,1.05fr) auto}
+  .top{padding:7px 10px;font-size:9px}
+  .top #clock{display:none}
+  .side{border-left:0;border-top:1px solid var(--line);padding:10px;gap:8px;overflow:visible}
+  .side>.lab:first-child{display:none}
+  .seq{flex-direction:row}
+  .seq li{flex:1;min-width:0}
+  .seq button{flex-direction:column;align-items:flex-start;gap:4px;padding:6px}
+  .seq .t small{display:none}
+  .seq .t span{font-size:10px}
+  .desc,.keys,.grow{display:none}
+  .params{border-top:0;padding-top:0;gap:6px}
+  .cta{flex-direction:row}
+  .ov{padding:14px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card .ds{display:none}
+  .ov h2{font-size:13px}
+  .strip{width:42%}
+}
+@media (prefers-reduced-motion:reduce){.btn--go.nudge{animation:none}.live i{animation:none}.strip.print{animation:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <span id="crumb">Filter overview</span>
+    <span id="clock"></span>
+    <span class="step" id="step">Step 01 / 04</span>
+  </header>
+  <div class="prog" id="prog"><i></i><i></i><i></i><i></i></div>
+
+  <main class="view" id="view">
+    <canvas id="cv" aria-label="Booth camera, processed by the current filter"></canvas>
+    <div class="scan"></div>
+    <div class="tags"><span class="tag" id="tag"></span><button class="tag" id="infoBtn" aria-expanded="false">? Info</button></div>
+    <div class="live" id="live"><i></i><span id="liveTxt">Still</span></div>
+    <div class="note" id="note"></div>
+    <div class="flash" id="flash"></div>
+
+    <section class="ov on" id="ovIntro" aria-label="Filter overview">
+      <p class="k">How the machine interprets you</p>
+      <h2>Three filters. Three ways of seeing. Explore each before capturing — your final strip will contain all four frames.</h2>
+      <div class="cards" id="cards"></div>
+      <div class="row"><button class="btn btn--go" id="begin">Begin →</button></div>
+    </section>
+
+    <section class="ov info" id="ovInfo" aria-label="About this filter"></section>
+
+    <section class="ov" id="ovStrip" aria-label="Your strip">
+      <p class="k" id="stripK">Your strip</p>
+      <div class="stripwrap">
+        <div class="strip" id="strip"></div>
+        <div class="stripcopy">
+          <h2>Four frames of the same moment. Only the first one is yours; the other three are how the machine weighs you.</h2>
+          <div class="row"><button class="btn btn--go" id="printBtn">Print strip</button><button class="btn" id="retake">Retake</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="side">
+    <p class="lab">Shot sequence</p>
+    <ol class="seq" id="seq"></ol>
+    <div class="params" id="params"></div>
+    <p class="desc" id="desc"></p>
+    <div class="grow"></div>
+    <div class="src"><p class="lab" style="margin-bottom:5px">Source</p>
+      <div class="chips" id="src">
+        <button data-s="still" class="on">Gallery</button><button data-s="booth">Booth</button><button data-s="cam">Camera</button>
+      </div>
+    </div>
+    <div class="cta"><button class="btn" id="learn">? Learn more</button><button class="btn btn--go" id="capture">Capture</button></div>
+    <p class="keys">↑↓ select · ⏎ capture · ←→ adjust</p>
+  </aside>
+</div>
+
+<video id="vid" muted playsinline loop crossorigin="anonymous" preload="none" style="display:none"></video>
+
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const STILL = 'gallery.jpg', BOOTH = '/media/contra-saliency/booth.mp4';
+
+// ---- filters (names and short copy from the booth UI) -------------------------------------------
+const F = [
+  { id: '00', key: 'Raw feed', name: 'Original', c: 'var(--raw)', hex: '#d9d9d9',
+    desc: 'Unprocessed camera input. A baseline before any interpretation.',
+    info: ['<b>What the code receives.</b> The webcam frame is resized to 640 px wide before anything else happens. At this point it is only RGB values: there is no face, no background and no “important” region yet.',
+           'Every later frame in the strip is computed from this one.'] },
+  { id: '01', key: 'Pixel grid', name: 'Pixel Vision', c: 'var(--pix)', hex: '#7dff4f',
+    desc: 'Each block is one pixel. The number inside is its luminance: brightness on a scale from 0 (black) to 255 (white).',
+    info: ['<b>Before a model sees a person, it sees numbers.</b> Each block averages the pixels under it and prints its luminance, <code>0.299 R + 0.587 G + 0.114 B</code>.',
+           'Use the slider to change the block size. Somewhere around 40 px you stop being recognisable to yourself; the numbers stay just as legible to the machine.'] },
+  { id: '02', key: 'Attn map', name: 'Saliency Heatmap', c: 'var(--attn)', hex: '#ff7a33',
+    desc: 'A saliency map visualizes which pixels most influence the model’s output. Red = high activation. Blue = ignored.',
+    info: ['<b>Spectral residual saliency</b> (Hou &amp; Zhang, 2007), the method behind OpenCV’s <code>StaticSaliencySpectralResidual</code>. The frame is shrunk to 64 × 64 and Fourier-transformed. Whatever its log spectrum has that a smoothed copy doesn’t is kept as “surprise” and transformed back into the image.',
+           'It is fast and it has no idea what anything is. Edges, leaves, logos and a phone screen often outrank a face. That gap is the project.'] },
+  { id: '03', key: 'Subvrt', name: 'Perturbation', c: 'var(--sub)', hex: '#5b8cff',
+    desc: 'Geometric distortion driven by saliency. Salient regions bulge outward, overlaid with thermal heatmap showing attention zones.',
+    info: ['<b>Saliency as a control signal.</b> The map is blurred and thresholded at its 88th percentile, cleaned with a 5 × 5 open and close, and split into regions. The largest four become hotspots: a centre and a radius.',
+           'Each hotspot drives a Gaussian warp field. Whatever the machine found most important is the part that gets pulled apart. Six modes, from the booth’s keyboard: bulge, pinch, shear, smear, pixel and shock.'] },
+];
+
+// ---- state ---------------------------------------------------------------------------------------
+const st = {
+  cur: 0, shots: [null, null, null, null], phase: 'intro',
+  block: 30, inten: 0.5, strength: 0.42, regions: 4, mode: 'bulge',
+  src: 'still', frame: 0,
+};
+const MODES = ['bulge', 'pinch', 'shear', 'smear', 'pixelate', 'shockwave'];
+const MODE_LBL = { bulge: 'Bulge', pinch: 'Pinch', shear: 'Shear', smear: 'Smear', pixelate: 'Pixel', shockwave: 'Shock' };
+
+// ---- sources ------------------------------------------------------------------------------------
+const img = new Image(); img.src = STILL;
+const vid = $('#vid'); let stream = null;
+function source() {
+  if (st.src === 'still') return img.complete && img.naturalWidth ? { el: img, w: img.naturalWidth, h: img.naturalHeight, live: false } : null;
+  if (vid.readyState >= 2 && vid.videoWidth) return { el: vid, w: vid.videoWidth, h: vid.videoHeight, live: true, mirror: st.src === 'cam' };
+  return null;
+}
+async function setSource(s) {
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  vid.pause(); vid.removeAttribute('src'); vid.srcObject = null;
+  st.src = s; cacheKey = '';
+  document.querySelectorAll('#src button').forEach((b) => b.classList.toggle('on', b.dataset.s === s));
+  if (s === 'booth') { vid.src = BOOTH; vid.load(); vid.play().catch(() => {}); note('Booth footage · Spring 2026'); }
+  if (s === 'cam') {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
+      vid.srcObject = stream; await vid.play(); note('Camera on · frames stay in your browser');
+    } catch (e) { note('Camera unavailable here · showing the gallery still'); setSource('still'); return; }
+  }
+  if (s === 'still') note('Booth camera, gallery still');
+  $('#live').classList.toggle('still', s === 'still'); $('#liveTxt').textContent = s === 'still' ? 'Still' : 'Live';
+}
+let noteT; function note(t) { const n = $('#note'); n.textContent = t; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 2600); }
+
+// ---- the saliency pipeline (port of the project's Python) ----------------------------------------
+const N = 64;
+function fft1(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = (2 * Math.PI / len) * (inv ? 1 : -1), wr = Math.cos(a), wi = Math.sin(a), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const p = i + k, q = p + h, xr = re[q] * cr - im[q] * ci, xi = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+const rr = new Float64Array(N), ri = new Float64Array(N);
+function fft2(re, im, inv) {
+  for (let y = 0; y < N; y++) { for (let x = 0; x < N; x++) { rr[x] = re[y * N + x]; ri[x] = im[y * N + x]; } fft1(rr, ri, inv); for (let x = 0; x < N; x++) { re[y * N + x] = rr[x]; im[y * N + x] = ri[x]; } }
+  for (let x = 0; x < N; x++) { for (let y = 0; y < N; y++) { rr[y] = re[y * N + x]; ri[y] = im[y * N + x]; } fft1(rr, ri, inv); for (let y = 0; y < N; y++) { re[y * N + x] = rr[y]; im[y * N + x] = ri[y]; } }
+}
+const r101 = (i, n) => (i < 0 ? -i : i >= n ? 2 * n - i - 2 : i);
+function sepBlur(src, w, h, k) { // separable convolution, reflect-101 borders
+  const r = (k.length - 1) >> 1, tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = -r; i <= r; i++) s += src[y * w + r101(x + i, w)] * k[i + r]; tmp[y * w + x] = s; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = -r; i <= r; i++) s += tmp[r101(y + i, h) * w + x] * k[i + r]; out[y * w + x] = s; }
+  return out;
+}
+function gk(n, sigma) { const r = (n - 1) / 2, k = []; let s = 0; for (let i = 0; i < n; i++) { const v = Math.exp(-((i - r) ** 2) / (2 * sigma * sigma)); k.push(v); s += v; } return k.map((v) => v / s); }
+const K3 = [1 / 3, 1 / 3, 1 / 3], K5s8 = gk(5, 8), K11 = gk(11, 0.3 * ((11 - 1) * 0.5 - 1) + 0.8);
+
+// saliency.computeSaliency(frame) → float map in [0,1] at frame size
+function spectralResidual(gray, w, h) {
+  const re = new Float64Array(N * N), im = new Float64Array(N * N);
+  for (let j = 0; j < N; j++) {
+    const y0 = Math.floor(j * h / N), y1 = Math.max(y0 + 1, Math.floor((j + 1) * h / N));
+    for (let i = 0; i < N; i++) {
+      const x0 = Math.floor(i * w / N), x1 = Math.max(x0 + 1, Math.floor((i + 1) * w / N));
+      let s = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) s += gray[y * w + x];
+      re[j * N + i] = s / ((y1 - y0) * (x1 - x0));
+    }
+  }
+  fft2(re, im, false);
+  const logA = new Float32Array(N * N), ph = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) { logA[i] = Math.log(Math.hypot(re[i], im[i]) + 1e-9); ph[i] = Math.atan2(im[i], re[i]); }
+  const avg = sepBlur(logA, N, N, K3);                         // blur(logAmplitude, 3 × 3)
+  for (let i = 0; i < N * N; i++) { const m = Math.exp(logA[i] - avg[i]); re[i] = m * Math.cos(ph[i]); im[i] = m * Math.sin(ph[i]); }
+  fft2(re, im, true);
+  let mag = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) mag[i] = re[i] * re[i] + im[i] * im[i];
+  mag = sepBlur(mag, N, N, K5s8);                              // GaussianBlur(5 × 5, σ = 8)
+  let mn = Infinity, mx = -Infinity; for (const v of mag) { if (v < mn) mn = v; if (v > mx) mx = v; }
+  const out = new Float32Array(w * h), sc = mx > mn ? 1 / (mx - mn) : 0;
+  for (let y = 0; y < h; y++) {                                 // bilinear resize back to frame size
+    const fy = Math.min(N - 1, Math.max(0, (y + 0.5) * N / h - 0.5)), y0 = Math.floor(fy), y1 = Math.min(N - 1, y0 + 1), ty = fy - y0;
+    for (let x = 0; x < w; x++) {
+      const fx = Math.min(N - 1, Math.max(0, (x + 0.5) * N / w - 0.5)), x0 = Math.floor(fx), x1 = Math.min(N - 1, x0 + 1), tx = fx - x0;
+      const v = (mag[y0 * N + x0] * (1 - tx) + mag[y0 * N + x1] * tx) * (1 - ty) + (mag[y1 * N + x0] * (1 - tx) + mag[y1 * N + x1] * tx) * ty;
+      out[y * w + x] = (v - mn) * sc;
+    }
+  }
+  return out;
+}
+
+// find_salient_hotspots(saliency_map_u8, max_regions)
+function morph(m, w, h, fn) { // 5 × 5 square erode/dilate, separable
+  const t = new Uint8Array(w * h), o = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = fn ? 1 : 0; for (let i = -2; i <= 2; i++) { const xx = x + i; const p = xx < 0 || xx >= w ? (fn ? 1 : 0) : m[y * w + xx]; v = fn ? v & p : v | p; } t[y * w + x] = v; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = fn ? 1 : 0; for (let i = -2; i <= 2; i++) { const yy = y + i; const p = yy < 0 || yy >= h ? (fn ? 1 : 0) : t[yy * w + x]; v = fn ? v & p : v | p; } o[y * w + x] = v; }
+  return o;
+}
+const ERODE = 1, DILATE = 0;
+function hotspots(S, w, h, maxRegions) {
+  const s8 = new Float32Array(w * h); for (let i = 0; i < s8.length; i++) s8[i] = Math.floor(S[i] * 255);
+  const blur = sepBlur(s8, w, h, K11);
+  const hist = new Uint32Array(256); for (const v of blur) hist[Math.max(0, Math.min(255, Math.round(v)))]++;
+  let acc = 0, p88 = 255; const tgt = 0.88 * blur.length; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= tgt) { p88 = i; break; } }
+  const th = Math.max(40, Math.min(240, p88));
+  let m = new Uint8Array(w * h); for (let i = 0; i < m.length; i++) m[i] = blur[i] > th ? 1 : 0;
+  m = morph(morph(m, w, h, ERODE), w, h, DILATE);              // MORPH_OPEN
+  m = morph(morph(m, w, h, DILATE), w, h, ERODE);              // MORPH_CLOSE
+  const lab = new Int32Array(w * h), regs = [], stack = [];
+  for (let i = 0; i < m.length; i++) {
+    if (!m[i] || lab[i]) continue;
+    let area = 0, sx = 0, sy = 0; const id = regs.length + 1; lab[i] = id; stack.push(i);
+    while (stack.length) {
+      const p = stack.pop(), x = p % w, y = (p / w) | 0; area++; sx += x; sy += y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const q = yy * w + xx; if (m[q] && !lab[q]) { lab[q] = id; stack.push(q); }
+      }
+    }
+    regs.push({ area, cx: sx / area, cy: sy / area });
+  }
+  regs.sort((a, b) => b.area - a.area);
+  const out = [];
+  for (const r of regs.slice(0, maxRegions)) {
+    if (r.area < 80) continue;
+    out.push([Math.round(r.cx), Math.round(r.cy), Math.round(Math.min(90, Math.max(18, Math.sqrt(r.area / Math.PI))))]);
+  }
+  return out;
+}
+
+// distort_by_hotspots(frame, hotspots, strength, mode, frame_index)
+function distort(src, w, h, hs, k, mode, fi) {
+  const mx = new Float32Array(w * h), my = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { mx[y * w + x] = x; my[y * w + x] = y; }
+  for (const [cx, cy, r] of hs) {
+    const sigma = Math.max(8, r * 1.25);
+    let reach = 4 * sigma, waveR = 0, band = 0;
+    if (mode === 'shockwave') { waveR = r * (0.35 + 1.9 * ((Math.sin(fi * 0.32) + 1) * 0.5)); band = Math.max(2, r * 0.2); reach = Math.max(reach, waveR + 5 * band); }
+    const x0 = Math.max(0, Math.floor(cx - reach)), x1 = Math.min(w - 1, Math.ceil(cx + reach));
+    const y0 = Math.max(0, Math.floor(cy - reach)), y1 = Math.min(h - 1, Math.ceil(cy + reach));
+    const blk = Math.max(3, Math.floor(4 + k * 18));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = y * w + x, dx = mx[i] - cx, dy = my[i] - cy, d = Math.sqrt(dx * dx + dy * dy) + 1e-6;
+      const inf = Math.exp(-0.5 * (d / sigma) ** 2);
+      if (mode === 'bulge' || mode === 'pinch') {
+        const disp = (mode === 'bulge' ? 1 : -1) * k * r * inf; mx[i] += (dx / d) * disp; my[i] += (dy / d) * disp;
+      } else if (mode === 'shear') {
+        const a = k * 0.55; mx[i] += a * dy * inf; my[i] += 0.15 * a * dx * inf;
+      } else if (mode === 'smear') {
+        const loc = Math.min(1, Math.max(0, 1 - d / (r * 2.2 + 1e-6))), drag = k * r * 2 * loc * loc; mx[i] += drag; my[i] += 0.25 * drag * (dy / d);
+      } else if (mode === 'pixelate') {
+        if (inf > 0.25) { mx[i] = Math.floor(dx / blk) * blk + cx + blk * 0.5; my[i] = Math.floor(dy / blk) * blk + cy + blk * 0.5; }
+      } else if (mode === 'shockwave') {
+        const ring = Math.exp(-0.5 * ((d - waveR) / band) ** 2), disp = k * r * 1.7 * ring; mx[i] += (dx / d) * disp; my[i] += (dy / d) * disp;
+      }
+    }
+  }
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) { // cv2.remap, bilinear
+    const fx = Math.min(w - 1, Math.max(0, mx[i])), fy = Math.min(h - 1, Math.max(0, my[i]));
+    const x0 = fx | 0, y0 = fy | 0, x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), tx = fx - x0, ty = fy - y0;
+    const a = (y0 * w + x0) * 4, b = (y0 * w + x1) * 4, c = (y1 * w + x0) * 4, e = (y1 * w + x1) * 4, o = i * 4;
+    for (let ch = 0; ch < 3; ch++) out[o + ch] = (src[a + ch] * (1 - tx) + src[b + ch] * tx) * (1 - ty) + (src[c + ch] * (1 - tx) + src[e + ch] * tx) * ty;
+    out[o + 3] = 255;
+  }
+  return out;
+}
+
+// cv2.COLORMAP_JET
+const JET = new Uint8Array(256 * 3);
+for (let i = 0; i < 256; i++) { const x = i / 255, f = (c) => Math.round(255 * Math.min(1, Math.max(0, 1.5 - Math.abs(4 * x - c)))); JET[i * 3] = f(3); JET[i * 3 + 1] = f(2); JET[i * 3 + 2] = f(1); }
+
+// ---- rendering ----------------------------------------------------------------------------------
+const WW = 640;                       // the booth worked at 640 px wide
+const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
+const out = document.createElement('canvas'), octx = out.getContext('2d');
+const tiny = document.createElement('canvas'), tctx = tiny.getContext('2d', { willReadFrequently: true });
+let cacheKey = '', cache = null;
+
+function drawCover(ctx, s, w, h) {
+  const sa = s.w / s.h, da = w / h; let sw = s.w, sh = s.h, sx = 0, sy = 0;
+  if (sa > da) { sw = s.h * da; sx = (s.w - sw) / 2; } else { sh = s.w / da; sy = (s.h - sh) / 2; }
+  ctx.save(); if (s.mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(s.el, sx, sy, sw, sh, 0, 0, w, h); ctx.restore();
+}
+function analyse(s, aspect) {
+  const H = Math.max(120, Math.round(WW / aspect));
+  const key = st.src + ':' + H + ':' + st.regions;
+  if (!s.live && cache && cacheKey === key) return cache;
+  if (work.width !== WW || work.height !== H) { work.width = WW; work.height = H; }
+  drawCover(wctx, s, WW, H);
+  const px = wctx.getImageData(0, 0, WW, H).data, gray = new Float32Array(WW * H);
+  for (let i = 0; i < WW * H; i++) gray[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+  const S = spectralResidual(gray, WW, H);
+  cache = { W: WW, H, px, S, hs: hotspots(S, WW, H, st.regions) }; cacheKey = key;
+  return cache;
+}
+function blit(ctx, data, W, H, dw, dh) {
+  if (out.width !== W || out.height !== H) { out.width = W; out.height = H; }
+  octx.putImageData(new ImageData(data, W, H), 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(out, 0, 0, dw, dh);
+}
+
+function render(ctx, dw, dh, f, dpr) {
+  const s = source(); if (!s) return false;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, dw, dh);
+  if (f === 0) { drawCover(ctx, s, dw, dh); return true; }
+  if (f === 1) {
+    const b = st.block * dpr * (dw < 500 * dpr ? 0.7 : 1), cols = Math.ceil(dw / b), rows = Math.ceil(dh / b);
+    tiny.width = cols; tiny.height = rows; drawCover(tctx, s, cols * b > dw ? cols : cols, rows);
+    const d = tctx.getImageData(0, 0, cols, rows).data;
+    const fs = Math.max(6, Math.round(b * 0.3));
+    ctx.font = `500 ${fs}px JBM, ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const gap = Math.max(1, Math.round(dpr));
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const o = (j * cols + i) * 4, L = Math.round(0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2]);
+      ctx.fillStyle = `rgb(${L},${L},${L})`; ctx.fillRect(i * b, j * b, b - gap, b - gap);
+      if (b >= 16 * dpr) { ctx.fillStyle = L > 150 ? 'rgba(10,10,10,.72)' : 'rgba(236,236,236,.78)'; ctx.fillText(L, i * b + b / 2, j * b + b / 2 + 0.5); }
+    }
+    return true;
+  }
+  const a = analyse(s, dw / dh), { W, H, px, S } = a, n = W * H;
+  if (f === 2) {
+    const o = new Uint8ClampedArray(n * 4), k = st.inten;
+    for (let i = 0; i < n; i++) { const v = Math.round(S[i] * 255) * 3; for (let c = 0; c < 3; c++) o[i * 4 + c] = px[i * 4 + c] * (1 - k) + JET[v + c] * k; o[i * 4 + 3] = 255; }
+    blit(ctx, o, W, H, dw, dh); return true;
+  }
+  // f === 3: distorted frame, 0.75 / 0.25 heatmap, hotspot circles (as in the booth preview)
+  const dist = distort(px, W, H, a.hs, st.strength, st.mode, st.frame);
+  for (let i = 0; i < n; i++) { const v = Math.round(S[i] * 255) * 3; for (let c = 0; c < 3; c++) dist[i * 4 + c] = dist[i * 4 + c] * 0.75 + JET[v + c] * 0.25; }
+  blit(ctx, dist, W, H, dw, dh);
+  const sx = dw / W, sy = dh / H;
+  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = Math.max(1, dpr);
+  ctx.font = `400 ${Math.round(9 * dpr)}px JBM, ui-monospace, monospace`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  for (const [cx, cy, r] of a.hs) {
+    const X = cx * sx, Y = cy * sy, R = r * sx;
+    ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(X, Y, 3 * dpr, 0, Math.PI * 2); ctx.fill();
+    if (dw > 600 * dpr) ctx.fillText(`x${cx} y${cy} r${r}`, X + R * 0.72 + 6 * dpr, Y - R * 0.72);
+  }
+  return true;
+}
+
+// ---- main view ----------------------------------------------------------------------------------
+const cv = $('#cv'), ctx = cv.getContext('2d');
+function fit() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cacheKey = ''; }
+  return dpr;
+}
+let visible = true, drawn = false;
+new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(cv);
+function tick() {
+  requestAnimationFrame(tick);
+  if (!visible || document.hidden) return;
+  const parked = $('#ovIntro').classList.contains('on') || $('#ovStrip').classList.contains('on');
+  if (parked && drawn && !(st.frame++ % 20 === 0)) return;   // behind an overlay: refresh rarely
+  const dpr = fit(); st.frame++;
+  drawn = render(ctx, cv.width, cv.height, st.cur, dpr) || drawn; return;
+}
+
+// ---- UI -----------------------------------------------------------------------------------------
+const seq = $('#seq');
+F.forEach((f, i) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button style="--c:${f.c}" data-i="${i}"><span class="ring"></span><span class="t"><small>_${f.id}</small><span>${f.name}</span></span></button>`;
+  seq.appendChild(li);
+});
+seq.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (st.phase === 'intro') { st.cur = +b.dataset.i; $('#begin').click(); } else select(+b.dataset.i); });
+
+function slider(label, min, max, step, val, fmt, on) {
+  const d = document.createElement('div'); d.className = 'prm';
+  d.innerHTML = `<div class="hd"><span>${label}</span><b></b></div><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label}">`;
+  const inp = d.querySelector('input'), out = d.querySelector('b');
+  const upd = () => { out.textContent = fmt(+inp.value); inp.style.setProperty('--p', ((inp.value - min) / (max - min)) * 100 + '%'); };
+  inp.addEventListener('input', () => { on(+inp.value); upd(); }); upd(); d._inp = inp; return d;
+}
+function paramsFor(i) {
+  const p = $('#params'); p.innerHTML = ''; p.style.setProperty('--c', F[i].c);
+  if (i === 0) { p.style.display = 'none'; return; } p.style.display = '';
+  if (i === 1) p.appendChild(slider('Block size', 12, 56, 1, st.block, (v) => v + 'px', (v) => (st.block = v)));
+  if (i === 2) p.appendChild(slider('Intensity', 0.1, 0.9, 0.01, st.inten, (v) => Math.round(v * 100) + '%', (v) => (st.inten = v)));
+  if (i === 3) {
+    const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Distortion mode');
+    MODES.forEach((m) => { const b = document.createElement('button'); b.textContent = MODE_LBL[m]; b.classList.toggle('on', m === st.mode); b.onclick = () => { st.mode = m; c.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; c.appendChild(b); });
+    p.appendChild(c);
+    p.appendChild(slider('Distortion', 0.05, 1.25, 0.01, st.strength, (v) => v.toFixed(2), (v) => (st.strength = v)));
+    p.appendChild(slider('Salient regions', 1, 6, 1, st.regions, (v) => String(v), (v) => { st.regions = v; cacheKey = ''; }));
+  }
+}
+function select(i) {
+  st.cur = (i + 4) % 4; const f = F[st.cur];
+  document.querySelectorAll('#seq button').forEach((b, j) => { b.classList.toggle('cur', j === st.cur); b.classList.toggle('done', !!st.shots[j]); });
+  const tag = $('#tag'); tag.style.setProperty('--c', f.c); tag.innerHTML = `<b>Filter_${f.id}</b> / ${f.key}`;
+  $('#crumb').textContent = `Capture ${st.cur + 1} / 4 — ${f.name}`;
+  $('#desc').textContent = f.desc; paramsFor(st.cur);
+  $('#capture').textContent = st.shots[st.cur] ? 'Retake' : 'Capture';
+  $('#capture').classList.toggle('nudge', st.phase === 'capture' && !st.shots[st.cur]);
+  if ($('#ovInfo').classList.contains('on')) showInfo();
+}
+function setStep(n) { $('#step').textContent = `Step 0${n} / 04`; }
+function closeOv() { document.querySelectorAll('.ov').forEach((o) => o.classList.remove('on')); $('#infoBtn').setAttribute('aria-expanded', 'false'); }
+function showInfo() {
+  const f = F[st.cur], o = $('#ovInfo');
+  o.innerHTML = `<p class="k" style="color:${f.hex}">Filter_${f.id} / ${f.key}</p><h2>${f.name}</h2>${f.info.map((t) => `<p>${t}</p>`).join('')}<div class="row"><button class="btn" id="infoClose">Back to camera</button></div>`;
+  o.classList.add('on'); $('#infoBtn').setAttribute('aria-expanded', 'true');
+  o.querySelector('#infoClose').onclick = closeOv;
+}
+$('#infoBtn').onclick = () => ($('#ovInfo').classList.contains('on') ? closeOv() : (closeOv(), showInfo()));
+$('#learn').onclick = () => { closeOv(); $('#ovIntro').classList.add('on'); setStep(1); $('#crumb').textContent = 'Filter overview'; };
+$('#begin').onclick = () => { closeOv(); st.phase = 'capture'; setStep(2); select(st.cur); };
+
+function capture() {
+  if (st.phase === 'intro') { $('#begin').click(); return; }
+  if (!source()) return;
+  const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  const c = document.createElement('canvas'), w = 720, h = Math.round(720 * cv.height / cv.width);
+  c.width = w; c.height = h; c.getContext('2d').drawImage(cv, 0, 0, w, h);
+  st.shots[st.cur] = c.toDataURL('image/jpeg', 0.86);
+  document.querySelectorAll('#prog i')[st.cur].classList.add('on');
+  document.querySelectorAll('#prog i')[st.cur].style.setProperty('--c', F[st.cur].c);
+  const next = st.shots.findIndex((s) => !s);
+  if (next === -1) setTimeout(showStrip, 380); else select(next);
+}
+$('#capture').onclick = capture;
+
+let stamp = '';
+function showStrip() {
+  st.phase = 'strip'; setStep(3); closeOv();
+  stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  $('#crumb').textContent = 'Review — 4 / 4 captured';
+  const s = $('#strip'); s.className = 'strip';
+  s.innerHTML = st.shots.map((u, i) => `<img src="${u}" alt="Frame ${i + 1}: ${F[i].name}">`).join('') + `<div class="cap"><span>Contra-Saliency</span><span>${stamp}</span></div>`;
+  $('#ovStrip').classList.add('on');
+}
+$('#retake').onclick = () => { st.shots = [null, null, null, null]; document.querySelectorAll('#prog i').forEach((i) => i.classList.remove('on')); closeOv(); st.phase = 'capture'; setStep(2); select(0); };
+$('#printBtn').onclick = async () => {
+  setStep(4); $('#crumb').textContent = 'Printing';
+  const s = $('#strip'); s.classList.remove('print'); void s.offsetWidth; s.classList.add('print');
+  const ims = await Promise.all(st.shots.map((u) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.src = u; })));
+  const W = 600, pad = 24, fw = W - pad * 2, fh = Math.round(fw * ims[0].height / ims[0].width);
+  const c = document.createElement('canvas'); c.width = W; c.height = pad + (fh + 14) * 4 + 50;
+  const x = c.getContext('2d'); x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, c.width, c.height);
+  ims.forEach((im, i) => x.drawImage(im, pad, pad + i * (fh + 14), fw, fh));
+  x.fillStyle = '#222'; x.font = '500 13px JBM, monospace'; x.fillText('CONTRA-SALIENCY', pad, c.height - 22);
+  x.textAlign = 'right'; x.fillText(stamp, W - pad, c.height - 22);
+  const a = document.createElement('a'); a.download = 'contra-saliency-strip.jpg'; a.href = c.toDataURL('image/jpeg', 0.9);
+  setTimeout(() => a.click(), 900);
+};
+
+$('#src').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.s !== st.src) setSource(b.dataset.s); });
+
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); select(st.cur + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); select(st.cur - 1); }
+  else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); capture(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const inp = $('#params input'); if (!inp) return; e.preventDefault();
+    e.key === 'ArrowLeft' ? inp.stepDown() : inp.stepUp(); inp.dispatchEvent(new Event('input'));
+  } else if (st.cur === 3) { const m = { b: 'bulge', p: 'pinch', s: 'shear', m: 'smear', x: 'pixelate', w: 'shockwave' }[e.key]; if (m) { st.mode = m; paramsFor(3); } }
+});
+
+// overview cards: each filter rendered once from the gallery still
+function cards() {
+  const wrap = $('#cards');
+  F.forEach((f, i) => {
+    const b = document.createElement('button'); b.className = 'card'; b.style.setProperty('--c', f.c);
+    b.innerHTML = `<canvas width="480" height="270"></canvas><span class="id">Filter_${f.id} / ${f.key}</span><span class="nm">${f.name}</span><span class="ds">${f.desc}</span>`;
+    b.onclick = () => { st.cur = i; $('#begin').click(); };
+    wrap.appendChild(b);
+  });
+  const draw = () => wrap.querySelectorAll('canvas').forEach((c, i) => { const saved = st.block; st.block = 22; render(c.getContext('2d'), 480, 270, i, 1); st.block = saved; cacheKey = ''; });
+  if (img.complete) draw(); else img.addEventListener('load', draw, { once: true });
+}
+
+const clock = () => { $('#clock').textContent = new Date().toISOString().slice(0, 19).replace('T', ' '); };
+setInterval(clock, 1000); clock();
+select(0); closeOv(); $('#ovIntro').classList.add('on'); setStep(1); $('#crumb').textContent = 'Filter overview';
+$('#live').classList.add('still');
+let built = false; const build = () => { if (!built) { built = true; cards(); } };
+if (document.fonts) document.fonts.load('500 12px JBM').then(build, build).finally(build); else build();
+setTimeout(build, 1500);
+img.addEventListener('load', () => { cacheKey = ''; });
+tick();
+})();
+</script>
+</body>
+</html>
