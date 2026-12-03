@@ -6,11 +6,12 @@
 // label  → the numbered section label in the margin (like ## App)
 // title  → large pink section title;  kicker → caps line above it;  lede → one serif sentence below
 // Styles: src/styles/blocks.css (Band)
+// accent → color of the title and ### subheadings inside the band (default: the site pink)
 // light  → keep the page's dark ink and use `tone` as a pale ground (e.g. Eco-GPT on Cloud Signatures)
-interface Props { label?: string; id?: string; kicker?: string; title?: string; lede?: string; tone?: string; light?: boolean }
-const { label, id, kicker, title, lede, tone = '#120D0B', light = false } = Astro.props;
+interface Props { label?: string; id?: string; kicker?: string; title?: string; lede?: string; tone?: string; light?: boolean; accent?: string }
+const { label, id, kicker, title, lede, tone = '#120D0B', light = false, accent } = Astro.props;
 ---
-<section class:list={['band', { 'band--light': light }]} style={`--band:${tone}`} id={id}>
+<section class:list={['band', { 'band--light': light }]} style={`--band:${tone}${accent ? `;--band-accent:${accent}` : ''}`} id={id}>
   <div class="prose band__in">
     {label && <h2>{label}</h2>}
     {(kicker || title || lede) && (

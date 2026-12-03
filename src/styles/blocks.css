@@ -437,7 +437,7 @@
   padding-block: var(--s-9) var(--s-10);
 }
 .prose.band__in { counter-reset: none; }
-.band__in > h3 { color: var(--accent); }
+.band__in > h3 { color: var(--band-accent, var(--accent)); }
 .band__head { grid-column: text-start / wide-end; }
 .band__kicker {
   font-family: var(--f-sans); font-size: var(--t-label); font-weight: 600;
@@ -445,7 +445,7 @@
 }
 .band__title {
   font-family: var(--f-sans); font-size: var(--t-display); font-weight: 500;
-  line-height: 0.95; letter-spacing: -0.03em; color: var(--accent); margin-top: var(--s-3);
+  line-height: 0.95; letter-spacing: -0.03em; color: var(--band-accent, var(--accent)); margin-top: var(--s-3);
 }
 .band__lede {
   font-family: var(--f-serif); font-size: var(--t-lede); line-height: 1.25;
