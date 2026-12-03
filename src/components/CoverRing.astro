@@ -13,13 +13,6 @@ interface Props { projects: Project[] }
 const { projects } = Astro.props;
 ---
 <div class="cr" data-cover-ring style={`--n:${projects.length}`}>
-  <!-- a quiet affordance; fades away once the visitor has turned the ring themselves -->
-  <p class="cr__hint" aria-hidden="true">
-    <span class="cr__arrow cr__arrow--l">←</span>
-    <span class="cr__word" data-touch="Swipe">Drag</span>
-    <span class="cr__arrow cr__arrow--r">→</span>
-  </p>
-
   <div
     class="cr__stage"
     tabindex="0"
@@ -118,22 +111,6 @@ const { projects } = Astro.props;
   }
 
 
-  /* --- Hint ------------------------------------------------------------------------ */
-  .cr__hint {
-    display: flex; align-items: center; gap: 0.55em;
-    margin-bottom: var(--s-1);
-    font-family: var(--f-sans); font-size: var(--t-label); font-weight: 500;
-    letter-spacing: 0.12em; text-transform: uppercase;
-    color: #bdbcb5;   /* lighter than --ink-3: a hint, not a label */
-    pointer-events: none;
-    transition: opacity 600ms var(--ease);
-  }
-  .cr__arrow { font-weight: 300; letter-spacing: 0; animation: cr-nudge 2.8s var(--ease) infinite; }
-  .cr__arrow--l { --dx: -3px; }
-  .cr__arrow--r { --dx: 3px; }
-  .cr.has-turned .cr__hint { opacity: 0; }
-  @keyframes cr-nudge { 0%, 60%, 100% { translate: 0 0; } 30% { translate: var(--dx) 0; } }
-  @media (prefers-reduced-motion: reduce) { .cr__arrow { animation: none; } }
 
   @media (max-width: 760px) {
     .cr { --cw: 62vw; }
@@ -335,9 +312,7 @@ const { projects } = Astro.props;
       else if (e.key === 'Enter') { e.preventDefault(); location.href = links[frontIndex(angle)].href; }
     });
 
-    // --- hint: "Swipe" on touch screens; gone once the ring has been turned by hand ------
-    const word = root.querySelector<HTMLElement>('.cr__word');
-    if (touch && word?.dataset.touch) word.textContent = word.dataset.touch;
+    // --- has-turned flag (the Drag / Swipe hint was removed 3 Dec; the flag is harmless) ---
     let turned = false;
     try { turned = sessionStorage.getItem('ring-turned') === '1'; } catch {}
     if (turned) root.classList.add('has-turned');
