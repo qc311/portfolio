@@ -20,7 +20,7 @@ const liaInk = {
 
 export default defineConfig({
   markdown: { shikiConfig: { theme: liaInk, wrap: false } },
-  site: 'https://qc311.github.io',
+  site: 'https://liachen.work',
   integrations: [mdx()],
   image: { responsiveStyles: false },
   devToolbar: { enabled: false },
